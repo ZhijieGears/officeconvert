@@ -22,7 +22,6 @@ type input struct {
 	path, to string
 }
 
-// Prepare writes the case's file under the extension of its format; formats a converter does not take carry no path.
 func Prepare(k map[string]any) any {
 	in, _ := k["input"].(string)
 	b, _ := base64.StdEncoding.DecodeString(in)
@@ -46,12 +45,12 @@ func Prepare(k map[string]any) any {
 func result(cmd *exec.Cmd, dst, to string) any {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	cmd = exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...) //nolint:gosec // a converter with arguments built here
+	cmd = exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
 	_ = os.Remove(dst)
 	if err := cmd.Run(); err != nil {
 		return map[string]any{"problems": []string{"unreadable"}}
 	}
-	b, err := os.ReadFile(dst) //nolint:gosec // the converter's output
+	b, err := os.ReadFile(dst)
 	if err != nil || len(b) < 4 || string(b[:2]) != "PK" {
 		return map[string]any{"problems": []string{"unreadable"}}
 	}
@@ -74,7 +73,7 @@ func python(tool string, in any) any {
 	dst := i.path + "." + tool + "." + i.to
 	args := append([]string{"run", "-q", "--no-project"}, with...)
 	args = append(args, "python", "-I", filepath.Join(convsvc.Root(), "bench", "adapt", "external", "convert.py"), tool, i.path, dst)
-	return result(exec.Command(uv, args...), dst, i.to) //nolint:gosec // uv with arguments built here
+	return result(exec.Command(uv, args...), dst, i.to)
 }
 
 func RunOfficeOxide(in any) any { return python("office_oxide", in) }
@@ -88,5 +87,5 @@ func RunJubarte(in any) any {
 		return map[string]any{"problems": []string{"format"}}
 	}
 	dst := i.path + ".jubarte.docx"
-	return result(exec.Command(bin, "convert", i.path, "-o", dst, "--force"), dst, i.to) //nolint:gosec // jubarte named by the environment
+	return result(exec.Command(bin, "convert", i.path, "-o", dst, "--force"), dst, i.to)
 }

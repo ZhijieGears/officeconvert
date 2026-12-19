@@ -25,8 +25,8 @@ type public struct {
 	note                string
 }
 
-// lokOptions says LibreOfficeKit opens encrypted ODF and OOXML files with a password, and no other: the comment on
-// BuildLoadOptions.
+// lokOptions says LibreOfficeKit opens encrypted ODF and OOXML files with a password, and no other: gotenberg/lok
+// v0.0.16's comment on BuildLoadOptions.
 const lokOptions = "https://github.com/gotenberg/lok/blob/v0.0.16/pkg/lok/options.go#L552"
 
 const (

@@ -11,13 +11,14 @@ import (
 	"github.com/gotenberg/lok/pkg/lok"
 )
 
-// request is one conversion, a line of JSON on the worker's standard input.
+// request is one conversion, a line of JSON on the worker's standard input; PdfVersion is LibreOffice 26.8.3's
+// SelectPdfVersion (0 PDF 1.7, 1 to 3 PDF/A-1b to -3b).
 type request struct {
 	In, Out    string
-	To         string // docx, xlsx, pptx or pdf
+	To         string
 	Password   string
-	PdfVersion int    // LibreOffice's SelectPdfVersion: 0 PDF 1.7, 1 to 3 PDF/A-1b to -3b
-	PageRange  string // PDF only: the pages to export
+	PdfVersion int
+	PageRange  string
 }
 
 // result answers a request, a line of JSON on the worker's standard output. Code is lok v0.0.16's error code
@@ -28,8 +29,8 @@ type result struct {
 	Error string `json:"error,omitempty"`
 }
 
-// work loads LibreOffice once and converts the requests it reads until its input ends. It answers {"ok":true} first,
-// once LibreOffice is up.
+// work loads LibreOffice once through gotenberg/lok v0.0.16 and converts the requests it reads until its input ends.
+// It answers {"ok":true} first, once LibreOffice is up.
 func work(args []string, in io.Reader, out io.Writer) error {
 	fs := flag.NewFlagSet("worker", flag.ContinueOnError)
 	program := fs.String("program", "", "LibreOffice's program directory")

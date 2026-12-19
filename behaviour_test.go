@@ -160,14 +160,12 @@ func gearOn(t *testing.T, o lokd.Options, limits ...string) (*Gear, *lokd.Servic
 	}
 	t.Cleanup(svc.Stop)
 	c := gearkit.Config{}
-	raw := map[string]any{"converter": map[string]any{"addresses": []string{svc.Address}}}
-	if len(limits) > 0 {
-		raw = map[string]any{"converter": raw["converter"], "limits": map[string]json.RawMessage{}}
-		for _, kv := range limits {
-			k, v, _ := strings.Cut(kv, "=")
-			raw["limits"].(map[string]json.RawMessage)[k] = json.RawMessage(v)
-		}
+	l := map[string]json.RawMessage{}
+	for _, kv := range limits {
+		k, v, _ := strings.Cut(kv, "=")
+		l[k] = json.RawMessage(v)
 	}
+	raw := map[string]any{"converter": map[string]any{"addresses": []string{svc.Address}}, "limits": l}
 	c.Raw, _ = json.Marshal(raw)
 	g, _, err := New("", c)
 	if err != nil {
@@ -234,7 +232,7 @@ func TestIsolationStopsFetches(t *testing.T) {
 		if isolated {
 			args = append([]string{"bwrap", "--unshare-net", "--dev-bind", "/", "/"}, args...)
 		}
-		return exec.Command(args[0], args[1:]...).Run() //nolint:gosec // bash and bubblewrap with arguments built here
+		return exec.Command(args[0], args[1:]...).Run()
 	}
 	if err := probe(false); err != nil {
 		t.Fatalf("control: the listener cannot be reached from outside the namespace: %v", err)
@@ -253,7 +251,7 @@ func TestIsolationStopsFetches(t *testing.T) {
 	}
 }
 
-// A worker is started again after restart-after conversions, and the files go on converting.
+// A worker is started again after restart-after conversions, and the files go on converting (./README.md, 基础服务).
 func TestRestartAfter(t *testing.T) {
 	g, svc := gearOn(t, lokd.Options{Workers: 1, RestartAfter: 2, Profile: service.Profile})
 	seen := map[int]bool{}

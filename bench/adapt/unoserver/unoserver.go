@@ -27,7 +27,6 @@ var (
 		}
 		return idle, nil
 	})
-	// Meter reads the unoserver scope's cgroup.
 	Meter = readings.ForCgroup(func() string { _, g, _ := convsvc.Unoserver(); return g })
 )
 

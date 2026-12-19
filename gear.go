@@ -69,7 +69,9 @@ func configOf(c gearkit.Config) ([]string, ops.Limits, error) {
 	}
 	for _, a := range addrs {
 		u, err := url.Parse(a)
-		if err != nil || !(u.Scheme == "unix" && u.Path != "" || (u.Scheme == "http" || u.Scheme == "https") && u.Host != "") {
+		unix := u != nil && u.Scheme == "unix" && u.Path != ""
+		web := u != nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+		if err != nil || !unix && !web {
 			return nil, l, fmt.Errorf("config: converter address %q is neither unix:///path nor an http(s) URL", a)
 		}
 	}

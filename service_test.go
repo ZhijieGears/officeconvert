@@ -53,13 +53,13 @@ func withConverter(c gearkit.Config, limits ...string) gearkit.Config {
 
 func TestConfigIsChecked(t *testing.T) {
 	for name, raw := range map[string]string{
-		"no converter":           `{}`,
-		"no address":             `{"converter": {"addresses": []}}`,
-		"an address without URL": `{"converter": {"addresses": ["127.0.0.1:2003"]}}`,
+		"no converter":                  `{}`,
+		"no address":                    `{"converter": {"addresses": []}}`,
+		"an address without URL":        `{"converter": {"addresses": ["127.0.0.1:2003"]}}`,
 		"a unix address without a path": `{"converter": {"addresses": ["unix://"]}}`,
-		"seconds 0":              `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"seconds": 0}}`,
-		"pages too many":         `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"pages": 100001}}`,
-		"file_bytes too many":    `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"file_bytes": 104857601}}`,
+		"seconds 0":                     `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"seconds": 0}}`,
+		"pages too many":                `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"pages": 100001}}`,
+		"file_bytes too many":           `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"file_bytes": 104857601}}`,
 	} {
 		if _, _, err := New("", gearkit.Config{Raw: json.RawMessage(raw)}); err == nil {
 			t.Errorf("%s: New accepts %s", name, raw)

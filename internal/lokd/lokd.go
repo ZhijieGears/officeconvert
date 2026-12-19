@@ -20,7 +20,8 @@ import (
 	"time"
 )
 
-// Program is LibreOffice's program directory: $OFFICECONVERT_LIBREOFFICE, else the distribution's.
+// Program is LibreOffice's program directory: $OFFICECONVERT_LIBREOFFICE, else the distribution's (./README.md,
+// 测试).
 func Program() string {
 	if p := os.Getenv("OFFICECONVERT_LIBREOFFICE"); p != "" {
 		return p
@@ -35,14 +36,14 @@ var build struct {
 }
 
 // Binary is $OFFICECONVERT_LOKD, else lokd built once from the lokd module under root into dir (cgo, with the
-// LibreOfficeKit headers on the include path: CGO_CFLAGS, or the distribution's libreofficekit-dev).
+// LibreOfficeKit headers on the include path: CGO_CFLAGS, or the distribution's libreofficekit-dev; ./README.md, 测试).
 func Binary(root, dir string) (string, error) {
 	if p := os.Getenv("OFFICECONVERT_LOKD"); p != "" {
 		return p, nil
 	}
 	build.once.Do(func() {
 		build.path = filepath.Join(dir, "lokd")
-		cmd := exec.Command("go", "build", "-o", build.path, ".")
+		cmd := exec.Command("go", "build", "-o", build.path, ".") //nolint:gosec // the lokd module of this repository
 		cmd.Dir = filepath.Join(root, "lokd")
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=1")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -52,20 +53,15 @@ func Binary(root, dir string) (string, error) {
 	return build.path, build.err
 }
 
-// Options say how to run one lokd.
 type Options struct {
 	Workers      int
 	RestartAfter int
 	Timeout      time.Duration
-	// Profile is the registrymodifications.xcu each worker starts from (service.Profile, or another for a control).
-	Profile []byte
-	// Open leaves the network on: only for a control that shows a test document fetches what it links.
-	Open bool
-	// Scope runs the service in a systemd scope of that name under heavy.slice, whose cgroup the benchmarks read.
-	Scope string
+	Profile      []byte
+	Open         bool
+	Scope        string
 }
 
-// Service is one running lokd.
 type Service struct {
 	Address string
 	Cgroup  string
@@ -74,7 +70,6 @@ type Service struct {
 	dir     string
 }
 
-// Start runs a lokd under dir, built from the module under root, and waits until it answers.
 func Start(root, dir string, o Options) (*Service, error) {
 	bin, err := Binary(root, dir)
 	if err != nil {
@@ -89,9 +84,11 @@ func Start(root, dir string, o Options) (*Service, error) {
 		return nil, err
 	}
 	socket := filepath.Join(work, "lokd.sock")
-	args := []string{bin, "serve", "--socket", socket, "--program", Program(), "--profile", profile, "--work", work,
+	args := []string{
+		bin, "serve", "--socket", socket, "--program", Program(), "--profile", profile, "--work", work,
 		"--workers", strconv.Itoa(max(o.Workers, 1)), "--restart-after", strconv.Itoa(max(o.RestartAfter, 1)),
-		"--timeout", max(o.Timeout, time.Second).String()}
+		"--timeout", max(o.Timeout, time.Second).String(),
+	}
 	if !o.Open {
 		args = append([]string{"bwrap", "--unshare-net", "--die-with-parent", "--dev-bind", "/", "/"}, args...)
 	}
@@ -100,7 +97,7 @@ func Start(root, dir string, o Options) (*Service, error) {
 	}
 	cmd := exec.Command(args[0], args[1:]...) //nolint:gosec // lokd, bubblewrap and systemd-run with arguments built here
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
-	log, err := os.Create(filepath.Join(work, "lokd.log"))
+	log, err := os.Create(filepath.Join(work, "lokd.log")) //nolint:gosec // under the directory MkdirTemp made
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +126,7 @@ func Start(root, dir string, o Options) (*Service, error) {
 		}
 		select {
 		case <-s.done:
-			b, _ := os.ReadFile(filepath.Join(work, "lokd.log")) //nolint:gosec // the log this package wrote
+			b, _ := os.ReadFile(filepath.Join(work, "lokd.log")) //nolint:gosec // the log this package wrote under dir
 			return nil, fmt.Errorf("lokd exited: %s", b)
 		case <-time.After(100 * time.Millisecond):
 		}
@@ -148,7 +145,6 @@ func cgroupOf(pid int) string {
 	return filepath.Join("/sys/fs/cgroup", path)
 }
 
-// Workers are the process ids of the lokd worker processes, each holding one LibreOffice.
 func (s *Service) Workers() []int {
 	var out []int
 	entries, _ := os.ReadDir("/proc")
@@ -157,7 +153,7 @@ func (s *Service) Workers() []int {
 		if err != nil {
 			continue
 		}
-		cmdline, _ := os.ReadFile(filepath.Join("/proc", e.Name(), "cmdline")) //nolint:gosec // a path under /proc
+		cmdline, _ := os.ReadFile(filepath.Join("/proc", e.Name(), "cmdline"))
 		args := bytes.Split(cmdline, []byte{0})
 		if len(args) > 5 && string(args[1]) == "worker" && strings.HasPrefix(string(args[5]), s.dir) {
 			out = append(out, pid)
@@ -166,7 +162,6 @@ func (s *Service) Workers() []int {
 	return out
 }
 
-// Stop ends lokd, which ends its workers.
 func (s *Service) Stop() {
 	_ = syscall.Kill(-s.cmd.Process.Pid, syscall.SIGTERM)
 	select {

@@ -11,6 +11,6 @@ if tool == "office_oxide":
     with office_oxide.Document.open(src) as doc:
         doc.save_as(dst)
 else:
-    # HuiTurn's three commands, one per binary format (their --help).
+    # HuiTurn's three commands, one per binary format (msdoc2docx 0.36.7, msxls2xlsx 0.1.2, ppt2pptx 0.4.2 --help).
     cmd = {"doc": "doc2docx", "xls": "xls2xlsx", "ppt": "ppt2pptx"}[src.rsplit(".", 1)[-1]]
     subprocess.run([cmd, src, "-o", dst], check=True, capture_output=True)

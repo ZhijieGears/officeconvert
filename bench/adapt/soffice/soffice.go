@@ -20,7 +20,6 @@ import (
 	"github.com/ZhijieGears/officeconvert/service"
 )
 
-// Meter adds up the soffice processes.
 var Meter = readings.ForProcesses()
 
 var work = sync.OnceValue(func() string {
@@ -66,12 +65,13 @@ func run(in any) ([]byte, string) {
 	i, _ := in.(input)
 	out := filepath.Join(work(), "out")
 	Meter.Calls.Add(1)
-	cmd := exec.Command(filepath.Join(lokd.Program(), "soffice"), "-env:UserInstallation=file://"+filepath.Join(work(), "profile"), //nolint:gosec // LibreOffice's soffice
+	cmd := exec.Command(filepath.Join(lokd.Program(), "soffice"), "-env:UserInstallation=file://"+filepath.Join(work(), "profile"),
 		"--headless", "--norestore", "--convert-to", i.to, "--outdir", out, i.path)
 	cmd.Env = append(os.Environ(), "TMPDIR="+work())
 	err := cmd.Run()
 	if u, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok {
-		// getrusage(2): the times and the largest resident set (KiB) of soffice and the processes it waited for.
+		// https://man7.org/linux/man-pages/man2/getrusage.2.html: the times and the largest resident set (KiB) of soffice and
+		// the processes it waited for.
 		Meter.Add(time.Duration(u.Utime.Nano()+u.Stime.Nano()), u.Maxrss*1024)
 	}
 	if err != nil {

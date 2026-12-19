@@ -22,8 +22,7 @@ type Candidate struct {
 	Footprint string
 	Prepare   func(c map[string]any) any
 	Run       func(in any) any
-	// Meter reads what the candidate's own processes use outside the Go process, when it has any.
-	Meter *readings.Meter
+	Meter     *readings.Meter
 }
 
 func (c Candidate) Input(k map[string]any) any {

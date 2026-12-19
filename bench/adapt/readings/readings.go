@@ -15,20 +15,17 @@ import (
 	"time"
 )
 
-// Meter counts one candidate's calls and the resources spent outside the Go process.
 type Meter struct {
 	Calls  atomic.Int64
 	cgroup func() string
 	mu     sync.Mutex
-	cpu    time.Duration // per-call processes: the sum of their user and system time
-	peak   int64         // per-call processes: the largest maximum resident set, bytes
+	cpu    time.Duration
+	peak   int64
 	start  time.Duration
 }
 
-// ForCgroup meters a service whose cgroup directory the function gives once it runs.
 func ForCgroup(cgroup func() string) *Meter { return &Meter{cgroup: cgroup} }
 
-// ForProcesses meters processes started per call; Add records each.
 func ForProcesses() *Meter { return &Meter{} }
 
 func (m *Meter) Add(cpu time.Duration, maxRSS int64) {
@@ -39,7 +36,7 @@ func (m *Meter) Add(cpu time.Duration, maxRSS int64) {
 }
 
 func cgroupCPU(dir string) time.Duration {
-	b, err := os.ReadFile(filepath.Join(dir, "cpu.stat")) //nolint:gosec // a cgroup file
+	b, err := os.ReadFile(filepath.Join(dir, "cpu.stat"))
 	if err != nil {
 		return 0
 	}
@@ -53,7 +50,7 @@ func cgroupCPU(dir string) time.Duration {
 }
 
 func cgroupPeak(dir string) int64 {
-	b, err := os.ReadFile(filepath.Join(dir, "memory.peak")) //nolint:gosec // a cgroup file
+	b, err := os.ReadFile(filepath.Join(dir, "memory.peak"))
 	if err != nil {
 		return 0
 	}
@@ -61,7 +58,6 @@ func cgroupPeak(dir string) int64 {
 	return n
 }
 
-// Begin notes the state before a round.
 func (m *Meter) Begin() {
 	m.Calls.Store(0)
 	m.mu.Lock()
@@ -72,7 +68,6 @@ func (m *Meter) Begin() {
 	}
 }
 
-// Line is the reading of a round: the outside CPU time per call and the peak memory, for the benchmark's output.
 func (m *Meter) Line(part, candidate string) string {
 	n := max(m.Calls.Load(), 1)
 	m.mu.Lock()

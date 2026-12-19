@@ -27,7 +27,6 @@ var gear = sync.OnceValue(func() *officeconvert.Gear {
 	return g
 })
 
-// Meter reads lokd's cgroup.
 var Meter = readings.ForCgroup(func() string { return convsvc.Lokd().Cgroup })
 
 func source(k map[string]any) gen.Source {
@@ -72,7 +71,6 @@ func RunPdf(in any) any {
 	return map[string]any{"pages": r.Pages.Value, "problems": r.Problems, "size": len(r.File)}
 }
 
-// Pdf converts one file to PDF with the Gear, for the fidelity scoring (bench/fidelity).
 func Pdf(file []byte) ([]byte, error) {
 	res, err := gear().ToPdf(context.Background(), &gen.PdfRequest{Files: gen.Sources{{File: file}}})
 	if err != nil {

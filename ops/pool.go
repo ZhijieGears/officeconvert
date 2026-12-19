@@ -32,16 +32,17 @@ var (
 	errPassword = errors.New("converter refused the password")
 )
 
-// Pool sends conversions to the converter's addresses, each a lokd that queues them for its LibreOffice workers.
+// Pool sends conversions to the converter's addresses, each a lokd that queues them for its LibreOffice workers
+// (./README.md, 基础服务).
 type Pool struct {
 	addrs  []target
-	next   atomic.Uint64
+	next   atomic.Int64
 	client *http.Client
 }
 
 type target struct {
-	base   string // the URL path and query go after it
-	socket string // a Unix socket, for unix:// addresses
+	base   string
+	socket string
 }
 
 // NewPool takes addresses as unix:///path/to/lokd.sock or http://host:port.
@@ -54,7 +55,6 @@ func NewPool(addrs []string) (*Pool, error) {
 		}
 		switch u.Scheme {
 		case "unix":
-			// Each socket gets a host name of its own, so the transport keeps a connection pool per socket.
 			host := "lokd-" + strconv.Itoa(len(p.addrs))
 			p.addrs = append(p.addrs, target{base: "http://" + host, socket: u.Path})
 		case "http", "https":
@@ -77,7 +77,7 @@ func NewPool(addrs []string) (*Pool, error) {
 	return p, nil
 }
 
-// call is one conversion as lokd's POST /convert takes it (lokd/serve.go).
+// call is one conversion as lokd's POST /convert takes it (./README.md, 基础服务).
 type call struct {
 	data       []byte
 	to, ext    string
@@ -87,11 +87,11 @@ type call struct {
 }
 
 // convert sends the call to the next address, and to the others when one is down; limit is the time the converter
-// may take, passed on as Lokd-Timeout.
+// may take, passed on as Lokd-Timeout (lokd/serve.go, ./README.md 基础服务).
 func (p *Pool) convert(ctx context.Context, c call, limit time.Duration) ([]byte, error) {
 	start := p.next.Add(1)
 	for i := range p.addrs {
-		out, err := p.post(ctx, p.addrs[(int(start)+i)%len(p.addrs)], c, limit)
+		out, err := p.post(ctx, p.addrs[(start+int64(i))%int64(len(p.addrs))], c, limit)
 		if !errors.Is(err, errDown) {
 			return out, err
 		}

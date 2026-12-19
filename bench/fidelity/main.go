@@ -31,7 +31,7 @@ import (
 )
 
 // The comparison: 36 dpi and a channel threshold of 64 (of 255) look past anti-aliasing and sub-pixel glyph
-// placement and see lines, breaks and missing content.
+// placement and see lines, breaks and missing content (bench/results/fidelity-2026-12-19.json records them).
 const (
 	dpi       = 36
 	threshold = 64
@@ -75,7 +75,7 @@ func run(dir string, bins map[string]*string) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.Open(filepath.Join(dir, "subset.csv")) //nolint:gosec // the subset named on the command line
+	f, err := os.Open(filepath.Join(dir, "subset.csv"))
 	if err != nil {
 		return err
 	}
@@ -92,7 +92,7 @@ func run(dir string, bins map[string]*string) error {
 	for _, r := range rows[1:] {
 		stem := r[head["stem"]]
 		in := filepath.Join(dir, "files", stem+".docx")
-		word, err := os.ReadFile(filepath.Join(dir, "files", stem+".word.pdf")) //nolint:gosec // the subset's files
+		word, err := os.ReadFile(filepath.Join(dir, "files", stem+".word.pdf"))
 		if err != nil {
 			return err
 		}
@@ -140,7 +140,7 @@ type output struct {
 func convert(in string, bins map[string]*string) map[string]output {
 	out := map[string]output{}
 	start := time.Now()
-	b, err := os.ReadFile(in) //nolint:gosec // a file of the subset
+	b, err := os.ReadFile(in)
 	if err == nil {
 		file, err := own.Pdf(b)
 		out["自己写"] = output{pdf: file, err: err, ms: time.Since(start).Milliseconds()}
@@ -160,21 +160,21 @@ func convert(in string, bins map[string]*string) map[string]output {
 		var cmd *exec.Cmd
 		switch name {
 		case "jubarte":
-			cmd = exec.Command(bin, "convert", in, "-o", dst, "--force") //nolint:gosec // the converter named on the command line
+			cmd = exec.Command(bin, "convert", in, "-o", dst, "--force")
 		case "docxide-pdf":
-			cmd = exec.Command(bin, in, dst) //nolint:gosec // the converter named on the command line
+			cmd = exec.Command(bin, in, dst)
 		default:
-			cmd = exec.Command(bin, in, "-o", dst) //nolint:gosec // the converter named on the command line
+			cmd = exec.Command(bin, in, "-o", dst)
 		}
 		start := time.Now()
 		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
-		cmd = exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...) //nolint:gosec // as above
+		cmd = exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
 		msg, err := cmd.CombinedOutput()
 		cancel()
 		o := output{ms: time.Since(start).Milliseconds()}
 		if err != nil {
 			o.err = fmt.Errorf("%w: %.200s", err, msg)
-		} else if o.pdf, err = os.ReadFile(dst); err != nil { //nolint:gosec // the converter's output
+		} else if o.pdf, err = os.ReadFile(dst); err != nil {
 			o.err = err
 		}
 		out[name] = o

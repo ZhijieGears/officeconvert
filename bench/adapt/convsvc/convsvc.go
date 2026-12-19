@@ -19,7 +19,6 @@ import (
 	"github.com/ZhijieGears/officeconvert/service"
 )
 
-// Root is the Gear's directory, the nearest one up from the working directory holding gear.yaml.
 func Root() string {
 	dir, _ := os.Getwd()
 	for {
@@ -46,7 +45,6 @@ var (
 
 func scope(name string) string { return fmt.Sprintf("officeconvert-bench-%s-%d", name, os.Getpid()) }
 
-// Lokd starts the Gear's base service on first use: a lokd of two workers.
 func Lokd() *lokd.Service {
 	mu.Lock()
 	defer mu.Unlock()
@@ -97,7 +95,7 @@ func Unoserver() ([]string, string, error) {
 		addrs = append(addrs, fmt.Sprintf("http://127.0.0.1:%d", port))
 	}
 	script.WriteString("wait")
-	cmd := exec.Command("systemd-run", "--user", "--scope", "--quiet", "--slice=heavy.slice", "--unit="+scope("unoserver"), "bash", "-c", script.String()) //nolint:gosec // arguments built here
+	cmd := exec.Command("systemd-run", "--user", "--scope", "--quiet", "--slice=heavy.slice", "--unit="+scope("unoserver"), "bash", "-c", script.String())
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
 	log, err := os.Create(filepath.Join(dir, "unoserver.log"))
 	if err != nil {
@@ -120,7 +118,6 @@ func Unoserver() ([]string, string, error) {
 	return unoAddrs, unoGroup, nil
 }
 
-// Stop ends whatever started.
 func Stop() {
 	mu.Lock()
 	defer mu.Unlock()

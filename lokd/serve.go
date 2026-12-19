@@ -27,7 +27,6 @@ type config struct {
 	timeout                time.Duration
 }
 
-// serve runs the workers and answers on the socket until SIGTERM or SIGINT.
 func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	socket := fs.String("socket", "", "the Unix socket to listen on")
@@ -95,7 +94,6 @@ type worker struct {
 	ended chan struct{}
 }
 
-// start runs a worker on a fresh profile seeded with the profile file, and waits until LibreOffice is up.
 func (p *pool) start(slot int) (*worker, error) {
 	dir, err := os.MkdirTemp(p.c.work, fmt.Sprintf("lokd-%d-", slot))
 	if err != nil {
@@ -109,7 +107,7 @@ func (p *pool) start(slot int) (*worker, error) {
 		err = os.MkdirAll(filepath.Join(dir, "tmp"), 0o700)
 	}
 	if err == nil {
-		err = os.WriteFile(filepath.Join(dir, "profile", "user", "registrymodifications.xcu"), xcu, 0o600)
+		err = os.WriteFile(filepath.Join(dir, "profile", "user", "registrymodifications.xcu"), xcu, 0o600) //nolint:gosec // under the directory MkdirTemp made
 	}
 	if err != nil {
 		_ = os.RemoveAll(dir)
@@ -119,7 +117,7 @@ func (p *pool) start(slot int) (*worker, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(self, "worker", "--program", p.c.program, "--profile", filepath.Join(dir, "profile"))
+	cmd := exec.Command(self, "worker", "--program", p.c.program, "--profile", filepath.Join(dir, "profile")) //nolint:gosec // this program, as a worker
 	// LibreOffice leaves its lu*.tmp directory in TMPDIR when it is killed, so each worker has its own, removed with
 	// it. gotenberg/lok v0.0.16's README: LibreOffice installs signal handlers without SA_ONSTACK, which asynchronous
 	// preemption trips over.
@@ -146,7 +144,10 @@ func (p *pool) start(slot int) (*worker, error) {
 	}()
 	if r, err := w.read(); err != nil || !r.OK {
 		w.kill()
-		return nil, fmt.Errorf("worker %d did not start: %v %+v", slot, err, r)
+		if err == nil {
+			err = errors.New(r.Error)
+		}
+		return nil, fmt.Errorf("worker %d did not start: %w", slot, err)
 	}
 	p.mu.Lock()
 	if p.all == nil {
@@ -168,13 +169,11 @@ func (w *worker) read() (result, error) {
 	return r, json.Unmarshal(w.out.Bytes(), &r)
 }
 
-// kill ends the worker's process group: LibreOffice may have started helpers of its own.
 func (w *worker) kill() {
 	_ = syscall.Kill(-w.cmd.Process.Pid, syscall.SIGKILL)
 	<-w.ended
 }
 
-// replace puts a new worker in a slot whose worker was killed, retrying until LibreOffice starts again.
 func (p *pool) replace(slot int) {
 	for try := 0; ; try++ {
 		w, err := p.start(slot)
@@ -204,7 +203,7 @@ func fail(w http.ResponseWriter, status int, code, detail string) {
 
 // convert takes the file in the body and the query's to (docx, xlsx, pptx, pdf), ext (the input's extension, which
 // LibreOffice's type detection looks at first), pdf_version and page_range; the password in the Lokd-Password header,
-// and the time the caller allows, in milliseconds, in Lokd-Timeout.
+// and the time the caller allows, in milliseconds, in Lokd-Timeout (./README.md, 基础服务).
 func (p *pool) convert(rw http.ResponseWriter, req *http.Request) {
 	q := req.URL.Query()
 	to, ext := q.Get("to"), q.Get("ext")
@@ -236,9 +235,8 @@ func (p *pool) convert(rw http.ResponseWriter, req *http.Request) {
 	}
 	in := filepath.Join(w.dir, "in."+ext)
 	out := filepath.Join(w.dir, "out."+to)
-	// Both go before the worker takes the next file, which uses the same names.
-	clean := func() { _ = os.Remove(in); _ = os.Remove(out) }
-	if err := os.WriteFile(in, body, 0o600); err != nil {
+	clean := func() { _ = os.Remove(in); _ = os.Remove(out) } //nolint:gosec // ext and to are checked above, one name each
+	if err := os.WriteFile(in, body, 0o600); err != nil {     //nolint:gosec // as above
 		clean()
 		p.idle <- w
 		fail(rw, http.StatusInternalServerError, "internal", err.Error())
@@ -288,7 +286,7 @@ func (p *pool) convert(rw http.ResponseWriter, req *http.Request) {
 	switch r.Code {
 	case "":
 		rw.Header().Set("Content-Type", "application/octet-stream")
-		_, _ = rw.Write(data)
+		_, _ = rw.Write(data) //nolint:gosec // a converted file, served as application/octet-stream
 	case "gone":
 	case "timeout":
 		fail(rw, http.StatusGatewayTimeout, r.Code, r.Error)
