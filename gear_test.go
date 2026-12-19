@@ -69,7 +69,10 @@ func paths(t *testing.T) map[string]string {
 var batch = map[string]struct {
 	field string
 	item  []string
-}{}
+}{
+	"toOoxml": {"files", []string{"input:file", "password"}},
+	"toPdf":   {"files", []string{"input:file", "password"}},
+}
 
 func item(c map[string]any, keys []string) any {
 	if len(keys) == 1 && !strings.Contains(keys[0], ":") {
@@ -168,7 +171,7 @@ func TestServes(t *testing.T) {
 		}
 		return
 	}
-	s := serverWith(t, dir, gearkit.Config{})
+	s := serverWith(t, dir, withConverter(gearkit.Config{}))
 	resp, err := http.Get(s.URL + "/manifest")
 	if err != nil {
 		t.Fatal(err)
@@ -199,7 +202,7 @@ func TestCasesOverHTTP(t *testing.T) {
 	if len(files) == 0 {
 		return
 	}
-	s := serverWith(t, dataDir(t), gearkit.Config{})
+	s := serverWith(t, dataDir(t), withConverter(gearkit.Config{}))
 	for _, path := range files {
 		for _, p := range caseProblems(s, paths, readCases(t, path), limits(t, paths)) {
 			t.Error(p)
@@ -216,7 +219,7 @@ var unitCase = map[string]struct{ file, note string }{}
 func TestLazyUnitsLoadOnFirstUse(t *testing.T) {
 	paths, _ := caseFiles(t)
 	dir := dataDir(t)
-	lazy := gearkit.LoadModes()["lazy"]
+	lazy := withConverter(gearkit.LoadModes()["lazy"])
 	_, units, err := New(dir, lazy)
 	if len(paths) == 0 {
 		return
@@ -436,10 +439,16 @@ func maxItems(t *testing.T, path, field string) int {
 var rejected = []struct {
 	name, path string
 	body       any
-}{}
+}{
+	{"no files", "/ooxml", map[string]any{"files": []any{}}},
+	{"eleven files", "/pdf", map[string]any{"files": slices.Repeat([]any{map[string]any{"file": "e3J0Zn0="}}, 11)}},
+	{"a file that is not base64", "/ooxml", map[string]any{"files": []any{map[string]any{"file": "not base64!"}}}},
+	{"an empty password", "/pdf", map[string]any{"files": []any{map[string]any{"file": "e3J0Zn0=", "password": ""}}}},
+	{"a pdf_a value of no PDF/A part", "/pdf", map[string]any{"files": []any{map[string]any{"file": "e3J0Zn0="}}, "pdf_a": "a4f"}},
+}
 
 func TestRejectedRequests(t *testing.T) {
-	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })
+	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), withConverter(gearkit.Config{})) })
 	for _, c := range rejected {
 		code, ct, body, err := post(server().URL+c.path, c.body)
 		var p map[string]any

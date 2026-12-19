@@ -2,5 +2,48 @@
 
 package gen
 
+import (
+	"context"
+
+	ht "github.com/ogen-go/ogen/http"
+)
+
 // UnimplementedHandler is no-op Handler which returns http.ErrNotImplemented.
 type UnimplementedHandler struct{}
+
+var _ Handler = UnimplementedHandler{}
+
+// ToOoxml implements toOoxml operation.
+//
+// A text document (doc, odt, rtf) becomes a docx, a spreadsheet (xls, ods) an xlsx, a presentation
+// (ppt, odp) a pptx; to tells which. The document is converted as stored: fields, indexes and formulas
+// keep the values saved in the file. Office Open XML files are not taken (problem format): they need
+// no conversion.
+//
+// POST /ooxml
+func (UnimplementedHandler) ToOoxml(ctx context.Context, req *ConvertRequest) (r *ToOoxmlOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ToPdf implements toPdf operation.
+//
+// Lays out and exports each document as LibreOffice prints it: Office Open XML (docx, xlsx, pptx and
+// their macro-enabled and template forms, also password-protected ones given their password) and every
+// format toOoxml takes. Text documents page by page, spreadsheets every sheet's print ranges (or used
+// area) by the sheet's page setup, presentations one page per slide. Fonts are embedded (subset); a
+// character no font of the base service has is drawn with a fallback glyph, so the fonts the
+// deployment carries decide which scripts render (README.md, Fonts). pdf_a asks for an archival PDF/A
+// file of that part and conformance level (ISO 19005-1, -2, -3, level b).
+//
+// POST /pdf
+func (UnimplementedHandler) ToPdf(ctx context.Context, req *PdfRequest) (r *ToPdfOK, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// NewError creates *ProblemStatusCode from error returned by handler.
+//
+// Used for common default response.
+func (UnimplementedHandler) NewError(ctx context.Context, err error) (r *ProblemStatusCode) {
+	r = new(ProblemStatusCode)
+	return r
+}

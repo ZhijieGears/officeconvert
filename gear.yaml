@@ -3,15 +3,43 @@ category: A2
 language: go
 license: Apache-2.0
 contract: contract/openapi.yaml
-operations: {}
+operations:
+  toOoxml: {call: request}
+  toPdf: {call: request}
 config:
   type: object
   additionalProperties: false
+  required: [converter]
   properties:
     lazy:
       type: array
       items: {type: string}
-      description: Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE).
+      description: Load units loaded on first use instead of at start-up, as path.Match patterns; the Gear has none.
+    converter:
+      type: object
+      additionalProperties: false
+      required: [addresses]
+      description: The Office-conversion base service (services below).
+      properties:
+        addresses:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items: {type: string, pattern: '^https?://'}
+          description: >-
+            The XML-RPC address (http://host:port) of each unoserver instance; each converts one file at a time, so
+            the files converted at once are at most as many as the addresses.
+    limits:
+      type: object
+      additionalProperties: false
+      description: Limits every file is converted under, against hostile files (contract/openapi.yaml, info.description).
+      properties:
+        file_bytes: {type: integer, minimum: 1, maximum: 104857600, default: 52428800, description: Size of the file itself}
+        unpacked_bytes: {type: integer, minimum: 1, maximum: 4294967296, default: 268435456, description: Sum of a ZIP package's entries' declared sizes, and of the bytes inflated}
+        parts: {type: integer, minimum: 1, maximum: 100000, default: 10000, description: ZIP entries}
+        ratio: {type: integer, minimum: 1, maximum: 1100, default: 200, description: Largest inflated to compressed size of an entry past 1 MiB}
+        pages: {type: integer, minimum: 1, maximum: 100000, default: 1000, description: Pages of a PDF}
+        seconds: {type: integer, minimum: 1, maximum: 3600, default: 120, description: Time one file may take in the converter, from when an address takes it}
     needs:
       type: object
       additionalProperties: false
@@ -24,6 +52,12 @@ health: /healthz
 models: []
 data: []
 provided: []
-services: []
+services:
+  - name: Office 转换
+    product: unoserver
+    version: "3.7"
+    engine: LibreOffice 26.2.6.3
+    profile: service/registrymodifications.xcu
+    config: converter.addresses
 needs: []
 build_tags: []

@@ -2,13 +2,102 @@ openapi: 3.0.3
 info:
   title: officeconvert
   version: 0.1.0
+  description: |
+    Converts office documents: the binary Microsoft Office formats (Word, Excel and PowerPoint 97–2003 and their
+    older versions), the formats WPS Office saves as wps, et and dps (the same binary formats under other names),
+    OpenDocument (ODF, packaged and flat XML) and RTF to Office Open XML (docx, xlsx, pptx); and Office Open XML or
+    any of those formats to PDF. Reading an old format is this conversion followed by the office Gear, composed by
+    the caller.
+
+    The conversion itself runs in the Office-conversion base service of the deployment (LibreOffice behind
+    unoserver, gear.yaml services), reached at the addresses of the configuration (gear.yaml config converter).
+    Each address converts one file at a time; the Gear spreads the files of all requests over them.
+
+    Files travel in the request and the response as base64. Every operation takes a batch and returns one result
+    per file, in the same order. A file that cannot be converted is a normal result (problems, no file), not an
+    error; errors are only for requests that cannot be processed at all.
+
+    Every file is untrusted. Before anything reaches the converter the Gear finds its format from its bytes (never
+    from a name), checks its container and refuses what it does not take: file_bytes (default 52428800, the size of
+    the file); for ZIP packages (OOXML, ODF) parts (default 10000 entries), unpacked_bytes (default 268435456, the
+    sum of the sizes the entries declare and also of the bytes they inflate to, every entry being inflated and its
+    CRC checked) and ratio (default 200: no entry may inflate to more than this many times its compressed size once
+    it is past 1 MiB); no XML part or flat ODF file may carry a document type declaration (DOCTYPE), which rules
+    out external entities and entity expansion; OLE compound files (the binary formats) must have a sound header,
+    allocation tables and directory. The converter is told the import filter of the format found, so a file is
+    never handed to another of LibreOffice's import filters. It runs with macros disabled, active content (OLE
+    objects, DDE) disabled, links to other files and to the network neither updated nor fetched and formulas not
+    recalculated on load, so cached results are kept (the base service's profile, service/registrymodifications.xcu).
+    Each file converts within seconds (default 120) and the caller's time budget (Gear-Timeout), whichever ends
+    first; a PDF stops after pages (default 1000) pages. The limits are the Gear's configuration (gear.yaml config
+    limits, gearkit's serve --config FILE).
+
+    The converted file is never encrypted: a file opened with its password converts to a file without one.
   license:
     name: Apache-2.0
-paths: {}
+paths:
+  /ooxml:
+    post:
+      operationId: toOoxml
+      summary: Old Office, WPS, ODF and RTF documents to docx, xlsx and pptx
+      description: |
+        A text document (doc, odt, rtf) becomes a docx, a spreadsheet (xls, ods) an xlsx, a presentation (ppt, odp)
+        a pptx; to tells which. The document is converted as stored: fields, indexes and formulas keep the values
+        saved in the file. Office Open XML files are not taken (problem format): they need no conversion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConvertRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/OoxmlResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /pdf:
+    post:
+      operationId: toPdf
+      summary: Office documents to PDF
+      description: |
+        Lays out and exports each document as LibreOffice prints it: Office Open XML (docx, xlsx, pptx and their
+        macro-enabled and template forms, also password-protected ones given their password) and every format
+        toOoxml takes. Text documents page by page, spreadsheets every sheet's print ranges (or used area) by the
+        sheet's page setup, presentations one page per slide. Fonts are embedded (subset); a character no font of
+        the base service has is drawn with a fallback glyph, so the fonts the deployment carries decide which
+        scripts render (README.md, Fonts). pdf_a asks for an archival PDF/A file of that part and conformance
+        level (ISO 19005-1, -2, -3, level b).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PdfRequest'}
+      responses:
+        '200':
+          description: One result per file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/PdfResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
-      description: The request could not be processed (RFC 9457)
+      description: |
+        The request could not be processed (RFC 9457). Besides gearkit's codes: officeconvert.unavailable (503,
+        retryable) when no address of the converter could be reached.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -26,3 +115,88 @@ components:
           type: boolean
           description: True when the same request may succeed later (unavailable, timed out); false when it never will
         detail: {type: string}
+    File:
+      type: string
+      format: byte
+      description: A file in base64 (at most 100 MiB; the configured file_bytes limits it further)
+    Source:
+      type: object
+      required: [file]
+      properties:
+        file: {$ref: '#/components/schemas/File'}
+        password:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The password that opens the file, when it is password-protected
+    Sources:
+      type: array
+      minItems: 1
+      maxItems: 10
+      items: {$ref: '#/components/schemas/Source'}
+    ConvertRequest:
+      type: object
+      required: [files]
+      properties:
+        files: {$ref: '#/components/schemas/Sources'}
+    PdfRequest:
+      type: object
+      required: [files]
+      properties:
+        files: {$ref: '#/components/schemas/Sources'}
+        pdf_a:
+          type: string
+          enum: [none, a1b, a2b, a3b]
+          default: none
+          description: none for a plain PDF (version 1.7); a1b, a2b, a3b for PDF/A-1b, PDF/A-2b, PDF/A-3b
+    Format:
+      type: string
+      description: |
+        The format found in the file's bytes. doc: Word for Windows 6 to 2003 (an OLE compound file with a
+        WordDocument stream; also what WPS Writer saves as wps). xls: Excel 2 to 2003 (BIFF2 to BIFF8, bare or in an
+        OLE compound file; also WPS Spreadsheets' et). ppt: PowerPoint 97 to 2003 (also WPS Presentation's dps).
+        odt, ods, odp: OpenDocument text, spreadsheet and presentation, packaged or flat XML, documents or
+        templates. rtf: Rich Text Format. docx, xlsx, pptx: Office Open XML word processing, spreadsheet and
+        presentation packages, with their macro-enabled and template forms. An encrypted Office Open XML file (an
+        OLE compound file holding an EncryptedPackage stream) has no format until it is opened.
+      x-extensible-enum: [doc, xls, ppt, odt, ods, odp, rtf, docx, xlsx, pptx]
+    FileProblem:
+      type: string
+      description: |
+        format: not a format the operation takes. too_large: larger than file_bytes, or entries declaring or
+        inflating to more than unpacked_bytes. too_many_parts: more ZIP entries than parts. ratio: an entry inflating
+        to more than ratio times its compressed size. dtd: an XML part or flat ODF file with a document type
+        declaration. malformed: a damaged container (ZIP entries or CRCs, OLE compound file header, allocation
+        tables or directory, a package without its main part). encrypted: password-protected, and no password or
+        a wrong one was given. unreadable: the converter could not open or convert the file. too_many_pages: the PDF
+        would have more than pages pages. too_slow: not converted within seconds; the converter is restarted.
+        crashed: the converter stopped while converting the file; it is restarted.
+      x-extensible-enum: [format, too_large, too_many_parts, ratio, dtd, malformed, encrypted, unreadable, too_many_pages, too_slow, crashed]
+    OoxmlResult:
+      type: object
+      required: [problems]
+      properties:
+        from: {$ref: '#/components/schemas/Format'}
+        to:
+          type: string
+          enum: [docx, xlsx, pptx]
+          description: The format of file, absent with problems
+        file: {$ref: '#/components/schemas/File'}
+        problems:
+          type: array
+          description: Empty when the file converted; otherwise why it did not, and there is no file
+          items: {$ref: '#/components/schemas/FileProblem'}
+    PdfResult:
+      type: object
+      required: [problems]
+      properties:
+        from: {$ref: '#/components/schemas/Format'}
+        file: {$ref: '#/components/schemas/File'}
+        pages:
+          type: integer
+          minimum: 1
+          description: The PDF's page count, absent with problems
+        problems:
+          type: array
+          description: Empty when the file converted; otherwise why it did not, and there is no file
+          items: {$ref: '#/components/schemas/FileProblem'}

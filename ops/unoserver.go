@@ -1,0 +1,151 @@
+package ops
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+)
+
+// The ways a call to one converter address ends, besides success and the caller's context.
+var (
+	// errDown: nothing was sent; the address refused the connection or cannot be reached.
+	errDown = errors.New("converter address down")
+	// errGone: the request was sent and the connection broke before an answer; the converter stopped.
+	errGone = errors.New("converter stopped during the call")
+	// errOverTime: unoserver 3.7's --conversion-timeout fired; it ends LibreOffice and exits.
+	errOverTime = errors.New("converter conversion timeout")
+)
+
+// errFault is a fault the converter answered with: it could not open or convert the file.
+type errFault struct{ text string }
+
+func (e errFault) Error() string { return "converter fault: " + e.text }
+
+// call is one conversion as unoserver 3.7's XML-RPC method convert takes it (its server.py): the file's bytes
+// (indata), the output's extension (convert_to), the export filter, its filter data as Name=Value strings, no index
+// update (the document as stored), the import filter and the password.
+type call struct {
+	data          []byte
+	convertTo     string
+	exportFilter  string
+	filterOptions []string
+	importFilter  string
+	password      string
+}
+
+func (c call) body() []byte {
+	var b bytes.Buffer
+	b.WriteString(`<?xml version="1.0"?><methodCall><methodName>convert</methodName><params>`)
+	param := func(v string) { b.WriteString("<param><value>" + v + "</value></param>") }
+	str := func(s string) string {
+		if s == "" {
+			return "<nil/>"
+		}
+		var e bytes.Buffer
+		_ = xml.EscapeText(&e, []byte(s))
+		return "<string>" + e.String() + "</string>"
+	}
+	param("<nil/>")
+	b.WriteString("<param><value><base64>")
+	enc := base64.NewEncoder(base64.StdEncoding, &b)
+	_, _ = enc.Write(c.data)
+	_ = enc.Close()
+	b.WriteString("</base64></value></param>")
+	param("<nil/>")
+	param(str(c.convertTo))
+	param(str(c.exportFilter))
+	opts := "<array><data>"
+	for _, o := range c.filterOptions {
+		opts += "<value>" + str(o) + "</value>"
+	}
+	param(opts + "</data></array>")
+	param("<boolean>0</boolean>")
+	param(str(c.importFilter))
+	param(str(c.password))
+	b.WriteString("</params></methodCall>")
+	return b.Bytes()
+}
+
+// post sends one XML-RPC call (XML-RPC specification, http://xmlrpc.com/spec.md) and returns the base64 value of
+// a successful answer.
+func post(ctx context.Context, client *http.Client, url string, body []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "text/xml")
+	resp, err := client.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if op, ok := errors.AsType[*net.OpError](err); ok && op.Op == "dial" {
+			return nil, fmt.Errorf("%w: %v", errDown, err)
+		}
+		return nil, fmt.Errorf("%w: %v", errGone, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: HTTP %d", errGone, resp.StatusCode)
+	}
+	out, err := readResponse(resp.Body)
+	if err != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return out, err
+}
+
+func readResponse(r io.Reader) ([]byte, error) {
+	var resp struct {
+		Param struct {
+			Base64 *string `xml:"value>base64"`
+			Array  *string `xml:"value>array"`
+		} `xml:"params>param"`
+		Fault *struct {
+			Members []struct {
+				Name   string `xml:"name"`
+				String string `xml:"value>string"`
+			} `xml:"value>struct>member"`
+		} `xml:"fault"`
+	}
+	if err := xml.NewDecoder(r).Decode(&resp); err != nil {
+		return nil, fmt.Errorf("%w: %v", errGone, err)
+	}
+	if resp.Fault != nil {
+		text := ""
+		for _, m := range resp.Fault.Members {
+			if m.Name == "faultString" {
+				text = m.String
+			}
+		}
+		// unoserver 3.7's server.py re-raises concurrent.futures' TimeoutError when its conversion timeout ends
+		// LibreOffice; Python 3.11 made it the built-in TimeoutError.
+		if strings.Contains(text, "TimeoutError") {
+			return nil, errOverTime
+		}
+		return nil, errFault{text}
+	}
+	if resp.Param.Base64 == nil {
+		// system.listMethods answers an array: the call used to wait for an address that was busy.
+		if resp.Param.Array != nil {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("%w: an answer without a file", errGone)
+	}
+	return base64.StdEncoding.DecodeString(strings.Join(strings.Fields(*resp.Param.Base64), ""))
+}
+
+// ping calls system.listMethods, which unoserver 3.7 registers with register_introspection_functions: its
+// single-threaded XML-RPC server answers once the conversion before it is over.
+func ping(ctx context.Context, client *http.Client, url string) error {
+	_, err := post(ctx, client, url,
+		[]byte(`<?xml version="1.0"?><methodCall><methodName>system.listMethods</methodName><params/></methodCall>`))
+	return err
+}

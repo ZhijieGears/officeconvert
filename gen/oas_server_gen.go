@@ -2,8 +2,37 @@
 
 package gen
 
+import (
+	"context"
+)
+
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// ToOoxml implements toOoxml operation.
+	//
+	// A text document (doc, odt, rtf) becomes a docx, a spreadsheet (xls, ods) an xlsx, a presentation
+	// (ppt, odp) a pptx; to tells which. The document is converted as stored: fields, indexes and formulas
+	// keep the values saved in the file. Office Open XML files are not taken (problem format): they need
+	// no conversion.
+	//
+	// POST /ooxml
+	ToOoxml(ctx context.Context, req *ConvertRequest) (*ToOoxmlOK, error)
+	// ToPdf implements toPdf operation.
+	//
+	// Lays out and exports each document as LibreOffice prints it: Office Open XML (docx, xlsx, pptx and
+	// their macro-enabled and template forms, also password-protected ones given their password) and every
+	// format toOoxml takes. Text documents page by page, spreadsheets every sheet's print ranges (or used
+	// area) by the sheet's page setup, presentations one page per slide. Fonts are embedded (subset); a
+	// character no font of the base service has is drawn with a fallback glyph, so the fonts the
+	// deployment carries decide which scripts render (README.md, Fonts). pdf_a asks for an archival PDF/A
+	// file of that part and conformance level (ISO 19005-1, -2, -3, level b).
+	//
+	// POST /pdf
+	ToPdf(ctx context.Context, req *PdfRequest) (*ToPdfOK, error)
+	// NewError creates *ProblemStatusCode from error returned by handler.
+	//
+	// Used for common default response.
+	NewError(ctx context.Context, err error) *ProblemStatusCode
 }
 
 // Server implements http server based on OpenAPI v3 specification and

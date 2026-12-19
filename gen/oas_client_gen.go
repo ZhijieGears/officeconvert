@@ -4,8 +4,20 @@ package gen
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/go-faster/errors"
+	ht "github.com/ogen-go/ogen/http"
+	"github.com/ogen-go/ogen/otelogen"
+	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -15,6 +27,27 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// ToOoxml invokes toOoxml operation.
+	//
+	// A text document (doc, odt, rtf) becomes a docx, a spreadsheet (xls, ods) an xlsx, a presentation
+	// (ppt, odp) a pptx; to tells which. The document is converted as stored: fields, indexes and formulas
+	// keep the values saved in the file. Office Open XML files are not taken (problem format): they need
+	// no conversion.
+	//
+	// POST /ooxml
+	ToOoxml(ctx context.Context, request *ConvertRequest) (*ToOoxmlOK, error)
+	// ToPdf invokes toPdf operation.
+	//
+	// Lays out and exports each document as LibreOffice prints it: Office Open XML (docx, xlsx, pptx and
+	// their macro-enabled and template forms, also password-protected ones given their password) and every
+	// format toOoxml takes. Text documents page by page, spreadsheets every sheet's print ranges (or used
+	// area) by the sheet's page setup, presentations one page per slide. Fonts are embedded (subset); a
+	// character no font of the base service has is drawn with a fallback glyph, so the fonts the
+	// deployment carries decide which scripts render (README.md, Fonts). pdf_a asks for an archival PDF/A
+	// file of that part and conformance level (ISO 19005-1, -2, -3, level b).
+	//
+	// POST /pdf
+	ToPdf(ctx context.Context, request *PdfRequest) (*ToPdfOK, error)
 }
 
 // Client implements OAS client.
@@ -54,4 +87,179 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// ToOoxml invokes toOoxml operation.
+//
+// A text document (doc, odt, rtf) becomes a docx, a spreadsheet (xls, ods) an xlsx, a presentation
+// (ppt, odp) a pptx; to tells which. The document is converted as stored: fields, indexes and formulas
+// keep the values saved in the file. Office Open XML files are not taken (problem format): they need
+// no conversion.
+//
+// POST /ooxml
+func (c *Client) ToOoxml(ctx context.Context, request *ConvertRequest) (*ToOoxmlOK, error) {
+	res, err := c.sendToOoxml(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendToOoxml(ctx context.Context, request *ConvertRequest) (res *ToOoxmlOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("toOoxml"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/ooxml"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ToOoxmlOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/ooxml"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeToOoxmlRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeToOoxmlResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ToPdf invokes toPdf operation.
+//
+// Lays out and exports each document as LibreOffice prints it: Office Open XML (docx, xlsx, pptx and
+// their macro-enabled and template forms, also password-protected ones given their password) and every
+// format toOoxml takes. Text documents page by page, spreadsheets every sheet's print ranges (or used
+// area) by the sheet's page setup, presentations one page per slide. Fonts are embedded (subset); a
+// character no font of the base service has is drawn with a fallback glyph, so the fonts the
+// deployment carries decide which scripts render (README.md, Fonts). pdf_a asks for an archival PDF/A
+// file of that part and conformance level (ISO 19005-1, -2, -3, level b).
+//
+// POST /pdf
+func (c *Client) ToPdf(ctx context.Context, request *PdfRequest) (*ToPdfOK, error) {
+	res, err := c.sendToPdf(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendToPdf(ctx context.Context, request *PdfRequest) (res *ToPdfOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("toPdf"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/pdf"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ToPdfOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/pdf"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeToPdfRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeToPdfResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }

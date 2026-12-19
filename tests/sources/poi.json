@@ -1,0 +1,123 @@
+{
+ "reference": {
+  "name": "Apache POI",
+  "version": "6.0.1",
+  "runtime": "OpenJDK 25.0.4.1",
+  "settings": "tests/sources/poi/Extract.java: HWPF WordExtractor paragraphs without field codes, HSSF sheet names and string cells, HSLF SlideShowExtractor text; lines of at least two characters"
+ },
+ "entries": [
+  {
+   "file": "SampleDoc.doc",
+   "texts": [
+    "I am a test document",
+    "This is page 1",
+    "I am Calibri (Body) in font size 11",
+    "This is page two",
+    "It’s Arial Black in 16 point",
+    "It’s also in blue"
+   ]
+  },
+  {
+   "file": "HeaderFooterUnicode.doc",
+   "texts": [
+    "This is a fairly simple word document, over two pages, with headers and footers.",
+    "The trick with this one is that it contains some Unicode based strings in it.",
+    "Firstly, some currency symbols:",
+    "GBP - £",
+    "EUR - €",
+    "Now, we’ll have some French text, in bold and big:",
+    "Molière",
+    "And some normal French text:",
+    "L'Avare ou l'École du mensonge",
+    "That’s it for page one",
+    "This is page two. Les Précieuses ridicules. The end."
+   ]
+  },
+  {
+   "file": "SimpleMacro.doc",
+   "texts": [
+    "This is a macro word processing document"
+   ]
+  },
+  {
+   "file": "password_password_cryptoapi.doc",
+   "texts": [
+    "This is a test"
+   ],
+   "password": "password"
+  },
+  {
+   "file": "SampleSS.xls",
+   "texts": [
+    "First Sheet",
+    "Test spreadsheet",
+    "2nd row",
+    "2nd row 2nd column",
+    "This one is red",
+    "Sheet Number 2",
+    "Start of 2nd sheet",
+    "Sheet 2 row 2",
+    "I'm in bold blue, on a yellow background",
+    "cb=1",
+    "cb=10",
+    "cb=2",
+    "cb=sum",
+    "Sheet3"
+   ]
+  },
+  {
+   "file": "chinese-provinces.xls",
+   "texts": [
+    "provinces",
+    "Provinces in China",
+    "Chinese Name",
+    "Anhui",
+    "安徽省",
+    "Beijing",
+    "北京市",
+    "Chongqing",
+    "重庆市"
+   ]
+  },
+  {
+   "file": "password.xls",
+   "texts": [
+    "Лист1",
+    "A ZIP bomb is a variant of mail-bombing. After most commercial mail servers began checking mail with anti-virus software and filtering certain malicious file types, trojan horse viruses tried to send themselves compressed into archives, such as ZIP, RAR or 7-Zip. Mail server software was then configured to unpack archives and check their contents as well. That gave black hats the idea to compose a \"bomb\" consisting of an enormous text file, containing, for example, only the letter z repeated millions of times. Such a file compresses into a relatively small archive, but its unpacking (especially by early versions of mail servers) would use a high amount of processing power, RAM and swap space, which could result in denial of service. Modern mail server computers usually have sufficient intelligence to recognize such attacks as well as sufficient processing power and memory space to process malicious attachments without interruption of service, though some are still susceptible to this technique if the ZIP bomb is mass-mailed.",
+    "Лист2",
+    "Лист3"
+   ],
+   "password": "password"
+  },
+  {
+   "file": "testWPSAttachment.xls",
+   "texts": [
+    "Sheet1",
+    "Sheet2",
+    "Sheet3"
+   ]
+  },
+  {
+   "file": "basic_test_ppt_file.ppt",
+   "texts": [
+    "This is a test title",
+    "This is a test subtitle",
+    "This is on page 1",
+    "This is the title on page 2",
+    "This is page two",
+    "It has several blocks of text",
+    "None of them have formatting"
+   ]
+  },
+  {
+   "file": "Password_Protected-hello.ppt",
+   "texts": [
+    "This is a protected document",
+    "It only has the one slide",
+    "It does have notes",
+    "The password is “hello”"
+   ],
+   "password": "hello"
+  }
+ ]
+}

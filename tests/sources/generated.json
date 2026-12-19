@@ -1,0 +1,90 @@
+{
+ "entries": [
+  {
+   "note": "ODF text document of three pages with text in seven scripts and a table",
+   "texts": [
+    "Generated ODF text document",
+    "Second page begins here",
+    "Third page begins here",
+    "Cell A1",
+    "Cell B1",
+    "Cell A2",
+    "单元格 B2",
+    "中文段落：办公文档格式转换",
+    "日本語の段落です",
+    "한국어 문단입니다",
+    "مرحبا بالعالم",
+    "שלום עולם",
+    "नमस्ते दुनिया",
+    "สวัสดีชาวโลก"
+   ]
+  },
+  {
+   "note": "flat XML ODF text document of three pages",
+   "texts": [
+    "Generated flat ODF text document",
+    "Second page begins here",
+    "Third page begins here",
+    "Cell A1",
+    "Cell B1",
+    "Cell A2",
+    "单元格 B2",
+    "中文段落：办公文档格式转换",
+    "日本語の段落です",
+    "한국어 문단입니다",
+    "مرحبا بالعالم",
+    "שלום עולם",
+    "नमस्ते दुनिया",
+    "สวัสดีชาวโลก"
+   ]
+  },
+  {
+   "note": "ODF spreadsheet with a Chinese sheet name, a number and a formula with its cached value",
+   "texts": [
+    "数据",
+    "Item",
+    "数量",
+    "Widget",
+    "42",
+    "Doubled",
+    "84"
+   ]
+  },
+  {
+   "note": "ODF presentation of two slides",
+   "texts": [
+    "Generated slide one",
+    "第二张幻灯片 مرحبا"
+   ]
+  },
+  {
+   "note": "RTF document of two pages with text in seven scripts",
+   "texts": [
+    "Generated RTF document",
+    "Second page of the RTF document",
+    "中文段落：办公文档格式转换",
+    "日本語の段落です",
+    "한국어 문단입니다",
+    "مرحبا بالعالم",
+    "שלום עולם",
+    "नमस्ते दुनिया",
+    "สวัสดีชาวโลก"
+   ]
+  },
+  {
+   "note": "Word document of three pages with text in seven scripts",
+   "texts": [
+    "Generated Word document",
+    "Second page of the Word document",
+    "Third page of the Word document",
+    "中文段落：办公文档格式转换",
+    "日本語の段落です",
+    "한국어 문단입니다",
+    "مرحبا بالعالم",
+    "שלום עולם",
+    "नमस्ते दुनिया",
+    "สวัสดีชาวโลก"
+   ]
+  }
+ ]
+}

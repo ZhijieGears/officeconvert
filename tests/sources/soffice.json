@@ -1,0 +1,12 @@
+{
+ "reference": {
+  "name": "soffice",
+  "version": "26.2.6.3",
+  "runtime": "LibreOffice 26.2.6.3 (Ubuntu 26.04 packages)",
+  "settings": "soffice -env:UserInstallation=<a profile seeded with service/registrymodifications.xcu> --headless --norestore --convert-to pdf; pages counted by poppler-utils pdfinfo 26.01"
+ },
+ "entries": [
+  {"note": "Excel workbook with Unicode sheet names", "file": "unicodeSheetName.xlsx", "pages": 1},
+  {"note": "Excel workbook with a titled chart", "file": "chartTitle_withTitle.xlsx", "pages": 1}
+ ]
+}
