@@ -40,7 +40,11 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	g := &Gear{pool: ops.NewPool(addrs), limits: l}
+	pool, err := ops.NewPool(addrs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("config: %w", err)
+	}
+	g := &Gear{pool: pool, limits: l}
 	if err := units.Start(); err != nil {
 		return nil, nil, err
 	}
@@ -64,8 +68,9 @@ func configOf(c gearkit.Config) ([]string, ops.Limits, error) {
 		return nil, l, errors.New("config: converter.addresses must list 1 to 64 addresses of the Office-conversion base service")
 	}
 	for _, a := range addrs {
-		if u, err := url.Parse(a); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return nil, l, fmt.Errorf("config: converter address %q is not an http or https URL", a)
+		u, err := url.Parse(a)
+		if err != nil || !(u.Scheme == "unix" && u.Path != "" || (u.Scheme == "http" || u.Scheme == "https") && u.Host != "") {
+			return nil, l, fmt.Errorf("config: converter address %q is neither unix:///path nor an http(s) URL", a)
 		}
 	}
 	switch {

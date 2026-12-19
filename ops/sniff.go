@@ -14,14 +14,14 @@ import (
 	"github.com/ZhijieGears/officeconvert/gen"
 )
 
-// Found is what Sniff finds in a file's bytes. Format and Kind are empty for an encrypted Office Open XML file;
-// Filter is the LibreOffice import filter the converter is told to use (LibreOffice 26.2's filter names, as
-// unoserver v3.7's info lists them), empty only for an encrypted Office Open XML file, whose package LibreOffice
-// opens with the password before it can tell which filter it takes.
+// Found is what Sniff finds in a file's bytes. Format and Kind are empty for an encrypted Office Open XML file. Ext
+// is the extension the file goes to the converter with: LibreOfficeKit takes no import filter, and LibreOffice
+// 26.8.3's type detection tries the type of the extension first (filter/source/config/fragments/types); it is empty
+// for an encrypted Office Open XML file, whose kind shows only once the password opens it.
 type Found struct {
 	Format    gen.Format
 	Kind      Kind
-	Filter    string
+	Ext       string
 	Encrypted bool
 }
 
@@ -37,7 +37,7 @@ func Sniff(b []byte, l Limits) (Found, gen.FileProblem) {
 		return sniffZip(b, l)
 	case bytes.HasPrefix(b, []byte(`{\rtf`)):
 		// RTF 1.9.1 (2008), section "RTF Syntax": a document begins with the group {\rtf<N>.
-		return Found{Format: FormatRtf, Kind: KindText, Filter: "Rich Text Format"}, ""
+		return Found{Format: FormatRtf, Kind: KindText, Ext: "rtf"}, ""
 	}
 	if f, ok := sniffBIFF(b); ok {
 		return f, ""
@@ -63,10 +63,10 @@ func sniffCFB(b []byte) (Found, gen.FileProblem) {
 	case has("WordDocument"):
 		return sniffWord(c)
 	case has("Workbook") || has("Book"):
-		name, filter := "Workbook", "MS Excel 97"
+		name := "Workbook"
 		if !has("Workbook") {
 			// [MS-XLS] section 2.1.2: BIFF8 keeps the workbook in the Workbook stream; Excel 5 and 95 (BIFF5) in Book.
-			name, filter = "Book", "MS Excel 95"
+			name = "Book"
 		}
 		s, _, err := c.stream(name, 4096)
 		if err != nil {
@@ -76,7 +76,7 @@ func sniffCFB(b []byte) (Found, gen.FileProblem) {
 		if !ok {
 			return Found{}, ProblemMalformed
 		}
-		return Found{Format: FormatXls, Kind: KindSheet, Filter: filter, Encrypted: enc}, ""
+		return Found{Format: FormatXls, Kind: KindSheet, Ext: "xls", Encrypted: enc}, ""
 	case has("PowerPoint Document"):
 		// [MS-PPT] section 2.3.2 CurrentUserAtom: headerToken 0xE391C05F for a document that is not encrypted,
 		// 0xF3D1C4DF for one that is.
@@ -89,16 +89,15 @@ func sniffCFB(b []byte) (Found, gen.FileProblem) {
 			return Found{}, ProblemMalformed
 		}
 		return Found{
-			Format: FormatPpt, Kind: KindSlides, Filter: "MS PowerPoint 97",
+			Format: FormatPpt, Kind: KindSlides, Ext: "ppt",
 			Encrypted: token == 0xF3D1C4DF || has("EncryptedSummary"),
 		}, ""
 	}
 	return Found{}, ProblemFormat
 }
 
-// sniffWord reads [MS-DOC] section 2.5.2 FibBase: wIdent 0xA5EC (0xA5DC in Word 6 and 95), nFib at offset 2 (0x00C1
-// is Word 97; smaller values are Word 6 and 95, which LibreOffice reads with its Word 95 filter) and the flags at
-// offset 10, which hold fEncrypted (0x0100).
+// sniffWord reads [MS-DOC] section 2.5.2 FibBase: wIdent 0xA5EC (0xA5DC in Word 6 and 95) and the flags at offset
+// 10, which hold fEncrypted (0x0100).
 func sniffWord(c *cfb) (Found, gen.FileProblem) {
 	fib, _, err := c.stream("WordDocument", 12)
 	if err != nil || len(fib) < 12 {
@@ -108,11 +107,7 @@ func sniffWord(c *cfb) (Found, gen.FileProblem) {
 	if id := le.Uint16(fib); id != 0xA5EC && id != 0xA5DC {
 		return Found{}, ProblemMalformed
 	}
-	f := Found{Format: FormatDoc, Kind: KindText, Filter: "MS Word 97", Encrypted: le.Uint16(fib[10:])&0x0100 != 0}
-	if le.Uint16(fib[2:]) < 0x00C1 {
-		f.Filter = "MS Word 95"
-	}
-	return f, ""
+	return Found{Format: FormatDoc, Kind: KindText, Ext: "doc", Encrypted: le.Uint16(fib[10:])&0x0100 != 0}, ""
 }
 
 // filePass tells whether a BIFF workbook stream is encrypted: [MS-XLS] section 2.4.117, the FilePass record
@@ -146,12 +141,11 @@ func sniffBIFF(b []byte) (Found, bool) {
 		return Found{}, false
 	}
 	enc, _ := filePass(b)
-	return Found{Format: FormatXls, Kind: KindSheet, Filter: "MS Excel 4.0", Encrypted: enc}, true
+	return Found{Format: FormatXls, Kind: KindSheet, Ext: "xls", Encrypted: enc}, true
 }
 
 // ooxmlMain is the kind of an Office Open XML package's main part by its content type: ECMA-376 Part 1 (2016)
-// sections 11.3.10, 12.3.23 and 13.3.6, and the macro-enabled ones of [MS-OFFMACRO2] section 2.1. LibreOffice 26.2
-// reads every form of a kind with the kind's filter.
+// sections 11.3.10, 12.3.23 and 13.3.6, and the macro-enabled ones of [MS-OFFMACRO2] section 2.1.
 func ooxmlMain(contentType string) (Found, bool) {
 	t, ok := strings.CutSuffix(contentType, ".main+xml")
 	if !ok {
@@ -160,32 +154,32 @@ func ooxmlMain(contentType string) (Found, bool) {
 	switch t[strings.LastIndexAny(t, "/.")+1:] {
 	case "document", "template", "macroEnabled", "macroEnabledTemplate":
 		if strings.Contains(t, "wordprocessingml") || strings.Contains(t, "ms-word") {
-			return Found{Format: FormatDocx, Kind: KindText, Filter: "MS Word 2007 XML"}, true
+			return Found{Format: FormatDocx, Kind: KindText, Ext: "docx"}, true
 		}
 	}
 	switch {
 	case strings.HasSuffix(t, "spreadsheetml.sheet"), strings.HasSuffix(t, "spreadsheetml.template"),
 		strings.HasSuffix(t, "ms-excel.sheet.macroEnabled"), strings.HasSuffix(t, "ms-excel.template.macroEnabled"):
-		return Found{Format: FormatXlsx, Kind: KindSheet, Filter: "Calc MS Excel 2007 XML"}, true
+		return Found{Format: FormatXlsx, Kind: KindSheet, Ext: "xlsx"}, true
 	case strings.HasSuffix(t, "presentationml.presentation"), strings.HasSuffix(t, "presentationml.template"),
 		strings.HasSuffix(t, "presentationml.slideshow"), strings.HasSuffix(t, "ms-powerpoint.presentation.macroEnabled"),
 		strings.HasSuffix(t, "ms-powerpoint.template.macroEnabled"), strings.HasSuffix(t, "ms-powerpoint.slideshow.macroEnabled"):
-		return Found{Format: FormatPptx, Kind: KindSlides, Filter: "Impress MS PowerPoint 2007 XML"}, true
+		return Found{Format: FormatPptx, Kind: KindSlides, Ext: "pptx"}, true
 	}
 	return Found{}, false
 }
 
 // odfType is the kind of an ODF document by its media type (OpenDocument 1.3 Part 2 (2021) section 3.3 and appendix
-// C), with LibreOffice 26.2's import filters for the packaged and the flat XML form.
+// C), with the extensions of the packaged form (a template's for a template) and of the flat XML one.
 func odfType(mediaType string) (f Found, flat string, ok bool) {
 	kind, template := strings.CutSuffix(strings.TrimPrefix(mediaType, "application/vnd.oasis.opendocument."), "-template")
 	switch kind {
 	case "text":
-		f, flat = Found{Format: FormatOdt, Kind: KindText, Filter: "writer8"}, "OpenDocument Text Flat XML"
+		f, flat = Found{Format: FormatOdt, Kind: KindText, Ext: "odt"}, "fodt"
 	case "spreadsheet":
-		f, flat = Found{Format: FormatOds, Kind: KindSheet, Filter: "calc8"}, "OpenDocument Spreadsheet Flat XML"
+		f, flat = Found{Format: FormatOds, Kind: KindSheet, Ext: "ods"}, "fods"
 	case "presentation":
-		f, flat = Found{Format: FormatOdp, Kind: KindSlides, Filter: "impress8"}, "OpenDocument Presentation Flat XML"
+		f, flat = Found{Format: FormatOdp, Kind: KindSlides, Ext: "odp"}, "fodp"
 	default:
 		return Found{}, "", false
 	}
@@ -193,7 +187,7 @@ func odfType(mediaType string) (f Found, flat string, ok bool) {
 		return Found{}, "", false
 	}
 	if template {
-		f.Filter += "_template"
+		f.Ext = "ot" + f.Ext[2:]
 	}
 	return f, flat, true
 }
@@ -478,7 +472,7 @@ func sniffFlatODF(b []byte) (Found, gen.FileProblem) {
 			for _, a := range t.Attr {
 				if a.Name.Local == "mimetype" {
 					if f, flat, ok := odfType(a.Value); ok {
-						f.Filter = flat
+						f.Ext = flat
 						return f, ""
 					}
 				}

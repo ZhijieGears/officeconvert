@@ -26,20 +26,19 @@ func fail(f Found, p gen.FileProblem) Converted {
 	return Converted{From: f.Format, Problems: []gen.FileProblem{p}}
 }
 
-// ooxmlOut is the Office Open XML export filter (LibreOffice 26.2's filter names, as unoserver v3.7's info lists them)
-// and format of each kind.
-func ooxmlOut(k Kind) (filter string, format gen.Format) {
+// ooxmlOut is the Office Open XML format of each kind (contract/openapi.yaml, toOoxml).
+func ooxmlOut(k Kind) gen.Format {
 	switch k {
 	case KindSheet:
-		return "Calc MS Excel 2007 XML", FormatXlsx
+		return FormatXlsx
 	case KindSlides:
-		return "Impress MS PowerPoint 2007 XML", FormatPptx
+		return FormatPptx
 	case KindText, KindNone:
 	}
-	return "MS Word 2007 XML", FormatDocx
+	return FormatDocx
 }
 
-// pdfVersion is the value of the PDF export's SelectPdfVersion filter data in LibreOffice 26.2: 1, 2 and 3 for
+// pdfVersion is the value of the PDF export's SelectPdfVersion filter data in LibreOffice 26.8.3: 1, 2 and 3 for
 // PDF/A-1b, -2b and -3b, 0 for PDF 1.7 (TestPDFAParts reads the part back from the XMP metadata).
 func pdfVersion(a gen.PdfRequestPdfA) (string, bool) {
 	switch a {
@@ -63,8 +62,8 @@ func (p *Pool) ToOoxml(ctx context.Context, s Source, l Limits) (Converted, erro
 	if f.Kind == KindNone || f.Format == FormatDocx || f.Format == FormatXlsx || f.Format == FormatPptx {
 		return fail(f, ProblemFormat), nil
 	}
-	filter, format := ooxmlOut(f.Kind)
-	c := call{data: s.Data, convertTo: string(format), exportFilter: filter, importFilter: f.Filter, password: s.Password}
+	format := ooxmlOut(f.Kind)
+	c := call{data: s.Data, to: string(format), ext: f.Ext, password: s.Password}
 	out, err := p.convert(ctx, c, l.duration())
 	if r, done, err := outcome(f, err); done {
 		return r, err
@@ -85,11 +84,11 @@ func (p *Pool) ToPdf(ctx context.Context, s Source, pdfA gen.PdfRequestPdfA, l L
 	if !ok {
 		return Converted{}, errors.New("unknown pdf_a value " + string(pdfA))
 	}
-	// LibreOffice 26.2's PDF export filter data: PageRange stops the export one page past the limit, so a document
+	// LibreOffice 26.8.3's PDF export filter data: PageRange stops the export one page past the limit, so a document
 	// over it is found without laying out more.
 	c := call{
-		data: s.Data, convertTo: "pdf", importFilter: f.Filter, password: s.Password,
-		filterOptions: []string{"SelectPdfVersion=" + version, "PageRange=1-" + strconv.Itoa(l.Pages+1)},
+		data: s.Data, to: "pdf", ext: f.Ext, password: s.Password,
+		pdfVersion: version, pageRange: "1-" + strconv.Itoa(l.Pages+1),
 	}
 	out, err := p.convert(ctx, c, l.duration())
 	if r, done, err := outcome(f, err); done {
@@ -111,11 +110,13 @@ func outcome(f Found, err error) (Converted, bool, error) {
 	switch {
 	case err == nil:
 		return Converted{}, false, nil
-	case errors.Is(err, errTooSlow) || errors.Is(err, errOverTime):
+	case errors.Is(err, errTooSlow):
 		return fail(f, ProblemTooSlow), true, nil
 	case errors.Is(err, errGone):
 		return fail(f, ProblemCrashed), true, nil
-	case errors.As(err, new(errFault)):
+	case errors.Is(err, errPassword):
+		return fail(f, ProblemEncrypted), true, nil
+	case errors.Is(err, errRefused):
 		if f.Encrypted {
 			// No password or a wrong one. Files encrypted under Office's default password (VelvetSweatshop, Apache
 			// POI 6.0.1's Decryptor.DEFAULT_PASSWORD) open without one, so every encrypted file is tried.
@@ -128,7 +129,7 @@ func outcome(f Found, err error) (Converted, bool, error) {
 }
 
 // CountPages counts the page objects of a PDF written by LibreOffice: ISO 32000-1:2008 section 7.7.3.3, a page is
-// a dictionary of /Type /Page. LibreOffice 26.2 writes every object outside object streams and compresses only
+// a dictionary of /Type /Page. LibreOffice 26.8.3 writes every object outside object streams and compresses only
 // stream contents, so each page dictionary is plain text in the file.
 func CountPages(pdf []byte) int {
 	if !bytes.HasPrefix(pdf, []byte("%PDF-")) {

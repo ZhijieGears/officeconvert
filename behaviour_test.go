@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -22,7 +23,8 @@ import (
 	gearkit "github.com/ZhijieGears/gearkit/go"
 
 	"github.com/ZhijieGears/officeconvert/gen"
-	"github.com/ZhijieGears/officeconvert/internal/unoserver"
+	"github.com/ZhijieGears/officeconvert/internal/lokd"
+	"github.com/ZhijieGears/officeconvert/service"
 )
 
 const odfNS = `xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" ` +
@@ -146,31 +148,32 @@ func listener(t *testing.T) (*httptest.Server, *atomic.Int64) {
 	return s, &n
 }
 
-// soffice converts with LibreOffice directly, on a profile with only the given settings: the control that shows a
-// test document does what it is built to do when nothing stops it (./README.md, 测试).
-func soffice(t *testing.T, xcu, name string, data []byte) {
+// emptyProfile is a profile with none of service/registrymodifications.xcu's settings: LibreOffice's defaults.
+var emptyProfile = []byte(`<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry"/>`)
+
+// gearOn starts a lokd of its own (./README.md, 测试) and a Gear on it.
+func gearOn(t *testing.T, o lokd.Options, limits ...string) (*Gear, *lokd.Service) {
 	t.Helper()
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "profile", "user"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "profile", "user", "registrymodifications.xcu"), []byte(
-		`<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema">`+xcu+`</oor:items>`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	in := filepath.Join(dir, name)
-	if err := os.WriteFile(in, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "soffice", "-env:UserInstallation=file://"+filepath.Join(dir, "profile"),
-		"--headless", "--norestore", "--convert-to", "pdf", "--outdir", dir, in)
-	cmd.Env = append(os.Environ(), "TMPDIR="+dir)
-	out, err := cmd.CombinedOutput()
+	svc, err := lokd.Start(".", testDir, o)
 	if err != nil {
-		t.Fatalf("soffice: %v %s", err, out)
+		t.Fatal(err)
 	}
+	t.Cleanup(svc.Stop)
+	c := gearkit.Config{}
+	raw := map[string]any{"converter": map[string]any{"addresses": []string{svc.Address}}}
+	if len(limits) > 0 {
+		raw = map[string]any{"converter": raw["converter"], "limits": map[string]json.RawMessage{}}
+		for _, kv := range limits {
+			k, v, _ := strings.Cut(kv, "=")
+			raw["limits"].(map[string]json.RawMessage)[k] = json.RawMessage(v)
+		}
+	}
+	c.Raw, _ = json.Marshal(raw)
+	g, _, err := New("", c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g, svc
 }
 
 // No link of a document is followed, not to the network, not to a local file (contract/openapi.yaml, info.description).
@@ -189,12 +192,6 @@ func TestNoLinkFollowed(t *testing.T) {
 			`<text:p><draw:frame svg:width="2cm" svg:height="2cm"><draw:image xlink:href="`+remote.URL+`/image.png" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame></text:p>`+
 			`<text:p><draw:frame svg:width="2cm" svg:height="2cm"><draw:image xlink:href="file://`+secret+`" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame></text:p>`)
 	docx := docxWithImage(t, remote.URL+"/docx-image.png")
-
-	soffice(t, "", "control.odt", linked)
-	if fetched.Load() == 0 {
-		t.Fatal("control: LibreOffice with a default profile fetched nothing, so the test document links nothing")
-	}
-	fetched.Store(0)
 
 	g := testGear(t)
 	files := gen.Sources{{File: linked}, {File: docx}}
@@ -223,6 +220,54 @@ func TestNoLinkFollowed(t *testing.T) {
 	}
 	if !strings.Contains(outputs["pdf 0"], "Visible text") {
 		t.Errorf("the document's own text is missing: %q", outputs["pdf 0"])
+	}
+}
+
+// Network isolation is the floor under the profile's settings (./README.md, 不可信的输入): from the service's
+// namespace the test's listener cannot be reached, while it can from outside, and LibreOffice with its default
+// profile in that namespace sends nothing out for a linked picture.
+func TestIsolationStopsFetches(t *testing.T) {
+	remote, fetched := listener(t)
+	port := strings.TrimPrefix(remote.URL, "http://127.0.0.1:")
+	probe := func(isolated bool) error {
+		args := []string{"bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/" + port}
+		if isolated {
+			args = append([]string{"bwrap", "--unshare-net", "--dev-bind", "/", "/"}, args...)
+		}
+		return exec.Command(args[0], args[1:]...).Run() //nolint:gosec // bash and bubblewrap with arguments built here
+	}
+	if err := probe(false); err != nil {
+		t.Fatalf("control: the listener cannot be reached from outside the namespace: %v", err)
+	}
+	if err := probe(true); err == nil {
+		t.Error("the listener can be reached from inside the service's network namespace")
+	}
+	g, _ := gearOn(t, lokd.Options{Profile: emptyProfile})
+	doc := docxWithImage(t, remote.URL+"/isolated.png")
+	res, err := g.ToPdf(context.Background(), &gen.PdfRequest{Files: gen.Sources{{File: doc}}})
+	if err != nil || len(res.Results[0].Problems) > 0 {
+		t.Fatalf("%v %v", err, res)
+	}
+	if n := fetched.Load(); n > 0 {
+		t.Errorf("the isolated converter sent %d requests", n)
+	}
+}
+
+// A worker is started again after restart-after conversions, and the files go on converting.
+func TestRestartAfter(t *testing.T) {
+	g, svc := gearOn(t, lokd.Options{Workers: 1, RestartAfter: 2, Profile: service.Profile})
+	seen := map[int]bool{}
+	for i := range 5 {
+		res, err := g.ToOoxml(context.Background(), &gen.ConvertRequest{Files: gen.Sources{{File: []byte(`{\rtf1\ansi file ` + strconv.Itoa(i) + `\par}`)}}})
+		if err != nil || len(res.Results[0].Problems) > 0 {
+			t.Fatalf("file %d: %v %v", i, err, res)
+		}
+		for _, pid := range svc.Workers() {
+			seen[pid] = true
+		}
+	}
+	if len(seen) < 2 {
+		t.Errorf("one worker for five conversions under restart-after 2: %v", seen)
 	}
 }
 
@@ -375,26 +420,24 @@ func TestDeadlines(t *testing.T) {
 // A converter killed while it converts gives that file crashed; it is started again, and in between the Gear
 // answers a retryable unavailable, never a hang (./README.md, 基础服务).
 func TestRecoversAfterKill(t *testing.T) {
-	svc, err := unoserver.Start(1, t.TempDir(), 60)
+	g, svc := gearOn(t, lokd.Options{Workers: 1, RestartAfter: 100, Timeout: time.Minute, Profile: service.Profile})
+	h, err := Handler(g)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(svc.Stop)
-	c := gearkit.Config{}
-	c.Raw, _ = json.Marshal(map[string]any{"converter": map[string]any{"addresses": svc.Addresses}})
-	s := serverWith(t, "", c)
-
+	s := httptest.NewServer(h)
+	t.Cleanup(s.Close)
 	done := make(chan map[string]any)
 	go func() {
 		_, body := postGear(t, s, "/pdf", "", map[string]any{"files": []any{map[string]any{"file": slowSheet(t, 60000)}}})
 		done <- body
 	}()
 	time.Sleep(1500 * time.Millisecond)
-	pid, err := svc.Office(0)
-	if err != nil {
-		t.Fatal(err)
+	workers := svc.Workers()
+	if len(workers) != 1 {
+		t.Fatalf("workers %v", workers)
 	}
-	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
+	if err := syscall.Kill(workers[0], syscall.SIGKILL); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -405,22 +448,12 @@ func TestRecoversAfterKill(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("no answer 30 s after LibreOffice was killed")
 	}
-	var codes []string
-	for range 90 {
-		code, body := postGear(t, s, "/ooxml", "5000", map[string]any{"files": []any{map[string]any{"file": []byte(`{\rtf1\ansi after\par}`)}}})
-		if code == http.StatusOK {
-			if problemsOf(body) == "[]" {
-				t.Logf("answers while it restarted: %v", codes)
-				return
-			}
-		}
-		if code != http.StatusServiceUnavailable || body["code"] != CodeUnavailable || body["retryable"] != true {
-			t.Fatalf("while the converter restarts: %d %v", code, body)
-		}
-		codes = append(codes, fmt.Sprint(code))
-		time.Sleep(time.Second)
+	start := time.Now()
+	code, body := postGear(t, s, "/ooxml", "60000", map[string]any{"files": []any{map[string]any{"file": []byte(`{\rtf1\ansi after\par}`)}}})
+	if code != http.StatusOK || problemsOf(body) != "[]" {
+		t.Errorf("after the kill: %d %v", code, body)
 	}
-	t.Error("the converter did not come back within 90 s")
+	t.Logf("the next file waited %s for the new worker", time.Since(start))
 }
 
 func TestUnavailable(t *testing.T) {

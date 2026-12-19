@@ -25,10 +25,11 @@ config:
           type: array
           minItems: 1
           maxItems: 64
-          items: {type: string, pattern: '^https?://'}
+          items: {type: string, pattern: '^(unix|https?)://'}
           description: >-
-            The XML-RPC address (http://host:port) of each unoserver instance; each converts one file at a time, so
-            the files converted at once are at most as many as the addresses.
+            The address of each lokd of the base service: unix:///path/to/lokd.sock, or http://host:port when it runs
+            elsewhere. Each queues the files for its LibreOffice workers; the Gear takes the next address for each
+            file and skips one that is down.
     limits:
       type: object
       additionalProperties: false
@@ -39,7 +40,7 @@ config:
         parts: {type: integer, minimum: 1, maximum: 100000, default: 10000, description: ZIP entries}
         ratio: {type: integer, minimum: 1, maximum: 1100, default: 200, description: Largest inflated to compressed size of an entry past 1 MiB}
         pages: {type: integer, minimum: 1, maximum: 100000, default: 1000, description: Pages of a PDF}
-        seconds: {type: integer, minimum: 1, maximum: 3600, default: 120, description: Time one file may take in the converter, from when an address takes it}
+        seconds: {type: integer, minimum: 1, maximum: 3600, default: 120, description: Time one file may take in the converter, from when a worker takes it}
     needs:
       type: object
       additionalProperties: false
@@ -54,9 +55,9 @@ data: []
 provided: []
 services:
   - name: Office 转换
-    product: unoserver
-    version: "3.7"
-    engine: LibreOffice 26.2.6.3
+    product: lokd (lokd/ in this repository, on gotenberg/lok v0.0.16)
+    version: same as the Gear
+    engine: LibreOffice 26.8.3
     profile: service/registrymodifications.xcu
     config: converter.addresses
 needs: []

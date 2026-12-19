@@ -6,20 +6,26 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 
-	"github.com/ZhijieGears/officeconvert/internal/unoserver"
+	"github.com/ZhijieGears/officeconvert/internal/lokd"
+	"github.com/ZhijieGears/officeconvert/service"
 )
 
-// converter is the Office-conversion base service every test converts with: two unoserver instances, as a
-// deployment runs them (./README.md, 基础服务), ending LibreOffice after 60 s of one conversion.
-var converter *unoserver.Service
+// converter is the Office-conversion base service every test converts with: a lokd of two workers in a network
+// namespace of its own, as a deployment runs it (./README.md, 基础服务).
+var (
+	converter *lokd.Service
+	testDir   string
+)
 
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "officeconvert-test-")
+	testDir = dir
 	if err == nil {
-		converter, err = unoserver.Start(2, dir, 60)
+		converter, err = lokd.Start(".", dir, lokd.Options{Workers: 2, RestartAfter: 100, Timeout: time.Minute, Profile: service.Profile})
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "officeconvert tests:", err)
@@ -32,7 +38,7 @@ func TestMain(m *testing.M) {
 }
 
 func withConverter(c gearkit.Config, limits ...string) gearkit.Config {
-	raw := map[string]any{"converter": map[string]any{"addresses": converter.Addresses}}
+	raw := map[string]any{"converter": map[string]any{"addresses": []string{converter.Address}}}
 	if len(limits) > 0 {
 		l := map[string]json.RawMessage{}
 		for _, kv := range limits {
@@ -50,6 +56,7 @@ func TestConfigIsChecked(t *testing.T) {
 		"no converter":           `{}`,
 		"no address":             `{"converter": {"addresses": []}}`,
 		"an address without URL": `{"converter": {"addresses": ["127.0.0.1:2003"]}}`,
+		"a unix address without a path": `{"converter": {"addresses": ["unix://"]}}`,
 		"seconds 0":              `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"seconds": 0}}`,
 		"pages too many":         `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"pages": 100001}}`,
 		"file_bytes too many":    `{"converter": {"addresses": ["http://127.0.0.1:2003"]}, "limits": {"file_bytes": 104857601}}`,

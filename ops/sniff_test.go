@@ -118,7 +118,7 @@ func TestCFB(t *testing.T) {
 	binary.LittleEndian.PutUint16(fib[2:], 0x00C1)
 	chain := []uint32{3, 4, 5, 6, 7, 8, 9, endOfChain}
 	good := cfbFile("WordDocument", fib, chain...)
-	if f, p := Sniff(good, DefaultLimits()); p != "" || f.Format != FormatDoc || f.Filter != "MS Word 97" || f.Encrypted {
+	if f, p := Sniff(good, DefaultLimits()); p != "" || f.Format != FormatDoc || f.Ext != "doc" || f.Encrypted {
 		t.Errorf("a Word 97 document: %+v %q", f, p)
 	}
 	binary.LittleEndian.PutUint16(fib[10:], 0x0100)
@@ -147,22 +147,22 @@ func TestCFB(t *testing.T) {
 func TestBareBIFF(t *testing.T) {
 	// The OpenOffice.org "Microsoft Excel File Format" (2008) section 5.8: a BIFF4 BOF record (0x0409) of 6 bytes.
 	b := []byte{0x09, 0x04, 0x06, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x0A, 0x00, 0x00, 0x00}
-	if f, p := Sniff(b, DefaultLimits()); p != "" || f.Format != FormatXls || f.Filter != "MS Excel 4.0" {
+	if f, p := Sniff(b, DefaultLimits()); p != "" || f.Format != FormatXls || f.Ext != "xls" {
 		t.Errorf("a BIFF4 workbook: %+v %q", f, p)
 	}
 }
 
 func TestFilesOfTheCases(t *testing.T) {
 	for name, want := range map[string]Found{
-		"SampleDoc.doc":                   {Format: FormatDoc, Kind: KindText, Filter: "MS Word 97"},
-		"password_password_cryptoapi.doc": {Format: FormatDoc, Kind: KindText, Filter: "MS Word 97", Encrypted: true},
-		"chinese-provinces.xls":           {Format: FormatXls, Kind: KindSheet, Filter: "MS Excel 97"},
-		"password.xls":                    {Format: FormatXls, Kind: KindSheet, Filter: "MS Excel 97", Encrypted: true},
-		"testWPSAttachment.xls":           {Format: FormatXls, Kind: KindSheet, Filter: "MS Excel 97"},
-		"Password_Protected-hello.ppt":    {Format: FormatPpt, Kind: KindSlides, Filter: "MS PowerPoint 97", Encrypted: true},
-		"basic_test_ppt_file.ppt":         {Format: FormatPpt, Kind: KindSlides, Filter: "MS PowerPoint 97"},
+		"SampleDoc.doc":                   {Format: FormatDoc, Kind: KindText, Ext: "doc"},
+		"password_password_cryptoapi.doc": {Format: FormatDoc, Kind: KindText, Ext: "doc", Encrypted: true},
+		"chinese-provinces.xls":           {Format: FormatXls, Kind: KindSheet, Ext: "xls"},
+		"password.xls":                    {Format: FormatXls, Kind: KindSheet, Ext: "xls", Encrypted: true},
+		"testWPSAttachment.xls":           {Format: FormatXls, Kind: KindSheet, Ext: "xls"},
+		"Password_Protected-hello.ppt":    {Format: FormatPpt, Kind: KindSlides, Ext: "ppt", Encrypted: true},
+		"basic_test_ppt_file.ppt":         {Format: FormatPpt, Kind: KindSlides, Ext: "ppt"},
 		"protected_agile.docx":            {Encrypted: true},
-		"with_japanese.pptx":              {Format: FormatPptx, Kind: KindSlides, Filter: "Impress MS PowerPoint 2007 XML"},
+		"with_japanese.pptx":              {Format: FormatPptx, Kind: KindSlides, Ext: "pptx"},
 	} {
 		b, err := os.ReadFile(filepath.Join("..", "tests", "files", name))
 		if err != nil {

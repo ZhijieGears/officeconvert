@@ -25,6 +25,10 @@ type public struct {
 	note                string
 }
 
+// lokOptions says LibreOfficeKit opens encrypted ODF and OOXML files with a password, and no other: the comment on
+// BuildLoadOptions.
+const lokOptions = "https://github.com/gotenberg/lok/blob/v0.0.16/pkg/lok/options.go#L552"
+
 const (
 	poi  = "https://github.com/apache/poi/blob/e34e5aa20f91862c692afa6f5da86c5f1f32083f/test-data/"
 	tika = "https://github.com/apache/tika/blob/76c7d9be1a9de4572ffd4217d8ce699a8b43064e/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/"
@@ -51,9 +55,9 @@ var files = []public{
 		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}},
 	},
 	{
-		file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc", password: "password",
-		note:  "Word document encrypted with CryptoAPI RC4, opened with its password",
-		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}},
+		file: "password_password_cryptoapi.doc", url: lokOptions, password: "password",
+		note:  "Word document encrypted with CryptoAPI RC4, with its password: LibreOfficeKit opens encrypted ODF and OOXML only (gotenberg/lok v0.0.16)",
+		ooxml: m{"from": "doc", "problems": []any{"encrypted"}},
 	},
 	{
 		file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc",
@@ -74,8 +78,9 @@ var files = []public{
 		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}},
 	},
 	{
-		file: "password.xls", url: poi + "spreadsheet/password.xls", password: "password", note: "Excel workbook encrypted with RC4, opened with its password",
-		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}},
+		file: "password.xls", url: lokOptions, password: "password",
+		note:  "Excel workbook encrypted with RC4, with its password: LibreOfficeKit opens encrypted ODF and OOXML only (gotenberg/lok v0.0.16)",
+		ooxml: m{"from": "xls", "problems": []any{"encrypted"}},
 	},
 	{
 		file: "testWPSAttachment.xls", url: tika + "testWPSAttachment.xls", note: "WPS Spreadsheets (WPS Office 11) workbook with embedded files",

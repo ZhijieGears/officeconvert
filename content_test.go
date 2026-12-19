@@ -319,15 +319,16 @@ func TestPDFHoldsTheTexts(t *testing.T) {
 }
 
 // fontFamilies are the fonts of README.md (Fonts) that cover each script, as their names begin in a PDF's BaseFont
-// (the pdf Gear gives it without the subset tag); LibreOffice 26.2 takes DejaVu Sans for Arabic and Hebrew text in a
-// document that names no font, by the fontconfig order of Ubuntu 26.04.
+// (the pdf Gear gives it without the subset tag). LibreOffice takes DejaVu Sans for Arabic and Hebrew text in a
+// document that names no font, by the fontconfig order of Ubuntu 26.04, and LibreOffice 26.8.3 draws Devanagari
+// with the Noto Sans it bundles, which covers U+0900 to U+097F (fc-query of share/fonts/truetype/NotoSans-Regular.ttf).
 var fontFamilies = map[string][]string{
 	"中文段落":   {"NotoSansCJK", "NotoSerifCJK"},
 	"日本語":    {"NotoSansCJK", "NotoSerifCJK"},
 	"한국어":    {"NotoSansCJK", "NotoSerifCJK"},
 	"مرحبا":  {"NotoSansArabic", "NotoNaskhArabic", "NotoKufiArabic", "DejaVuSans"},
 	"שלום":   {"NotoSansHebrew", "NotoSerifHebrew", "NotoRashiHebrew", "DejaVuSans"},
-	"नमस्ते": {"NotoSansDevanagari", "NotoSerifDevanagari"},
+	"नमस्ते": {"NotoSansDevanagari", "NotoSerifDevanagari", "NotoSans-"},
 	"สวัสดี": {"NotoSansThai", "NotoSerifThai", "NotoSansThaiLooped"},
 }
 
