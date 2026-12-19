@@ -23,8 +23,17 @@ var (
 	errOverTime = errors.New("converter conversion timeout")
 )
 
-// errFault is a fault the converter answered with: it could not open or convert the file.
+// errFault is a fault the converter answered with: it could not open or convert the file, unless LibreOffice died
+// during the call (see unoAlive).
 type errFault struct{ text string }
+
+// bridged: unoserver 3.7 could not relay LibreOffice's exception and answered the UNO bridge's RuntimeException in
+// its place. It does so both when LibreOffice refuses a file (a wrong password: IllegalArgumentException "type
+// detection aborted") and when LibreOffice dies during the call (seen with LibreOffice 26.2.6 killed by SIGKILL),
+// so only asking LibreOffice tells the two apart.
+func (e errFault) bridged() bool {
+	return strings.Contains(e.text, "com.sun.star.uno.RuntimeException")
+}
 
 func (e errFault) Error() string { return "converter fault: " + e.text }
 
@@ -107,6 +116,7 @@ func readResponse(r io.Reader) ([]byte, error) {
 		Param struct {
 			Base64 *string `xml:"value>base64"`
 			Array  *string `xml:"value>array"`
+			Struct *string `xml:"value>struct"`
 		} `xml:"params>param"`
 		Fault *struct {
 			Members []struct {
@@ -133,8 +143,8 @@ func readResponse(r io.Reader) ([]byte, error) {
 		return nil, errFault{text}
 	}
 	if resp.Param.Base64 == nil {
-		// system.listMethods answers an array: the call used to wait for an address that was busy.
-		if resp.Param.Array != nil {
+		// system.listMethods answers an array, info a struct: calls that ask whether the address is free or alive.
+		if resp.Param.Array != nil || resp.Param.Struct != nil {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("%w: an answer without a file", errGone)
@@ -148,4 +158,12 @@ func ping(ctx context.Context, client *http.Client, url string) error {
 	_, err := post(ctx, client, url,
 		[]byte(`<?xml version="1.0"?><methodCall><methodName>system.listMethods</methodName><params/></methodCall>`))
 	return err
+}
+
+// unoAlive calls unoserver 3.7's info, which reads LibreOffice's version through UNO: it answers only while
+// LibreOffice runs.
+func unoAlive(ctx context.Context, client *http.Client, url string) bool {
+	_, err := post(ctx, client, url,
+		[]byte(`<?xml version="1.0"?><methodCall><methodName>info</methodName><params/></methodCall>`))
+	return err == nil
 }

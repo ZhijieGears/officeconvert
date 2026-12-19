@@ -135,7 +135,33 @@ func openCFB(data []byte) (*cfb, error) {
 			return nil, err
 		}
 	}
+	// Every stream's chain ends, without a loop, after enough sectors for its size.
+	for _, e := range c.dir {
+		if e.kind != 2 || e.size == 0 {
+			continue
+		}
+		table, unit := c.fat, uint64(1)<<c.shift
+		if e.size < 4096 {
+			table, unit = c.miniFat, 64
+		}
+		if e.size > uint64(len(data)) || !chainEnds(table, e.start, (e.size+unit-1)/unit) {
+			return nil, errCFB
+		}
+	}
 	return c, nil
+}
+
+// chainEnds tells whether a chain of an allocation table runs at least want links from start before it ends,
+// visiting no entry twice.
+func chainEnds(table []uint32, start uint32, want uint64) bool {
+	n := uint64(0)
+	for s := start; s != endOfChain; s = table[s] {
+		if int(s) >= len(table) || n > uint64(len(table)) {
+			return false
+		}
+		n++
+	}
+	return n >= want
 }
 
 func (c *cfb) sector(n uint32) ([]byte, error) {

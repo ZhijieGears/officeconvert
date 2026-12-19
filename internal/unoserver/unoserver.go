@@ -163,7 +163,15 @@ func (s *Service) Wait(i int, limit time.Duration) error {
 // Office is the process id of instance i's LibreOffice (soffice.bin), a child of the process unoserver writes to
 // its --libreoffice-pid-file.
 func (s *Service) Office(i int) (int, error) {
-	b, err := os.ReadFile(filepath.Join(s.instances[i].dir, "office.pid"))
+	// unoserver 3.7 writes the file once its start-up pauses are over, a few seconds after it answers.
+	var b []byte
+	var err error
+	for range 100 {
+		if b, err = os.ReadFile(filepath.Join(s.instances[i].dir, "office.pid")); err == nil {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 	if err != nil {
 		return 0, err
 	}

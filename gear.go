@@ -174,9 +174,11 @@ func (g *Gear) ToPdf(ctx context.Context, req *gen.PdfRequest) (*gen.ToPdfOK, er
 }
 
 func (g *Gear) NewError(ctx context.Context, err error) *gen.ProblemStatusCode {
-	p := gearkit.ProblemFor(ctx, err)
+	var p gearkit.Problem
 	if errors.Is(err, ops.ErrUnavailable) {
 		p = gearkit.Problem{Status: http.StatusServiceUnavailable, Code: CodeUnavailable, Retryable: true, Detail: err.Error()}
+	} else {
+		p = gearkit.ProblemFor(ctx, err)
 	}
 	return &gen.ProblemStatusCode{StatusCode: p.Status, Response: gen.Problem{
 		Type: "about:blank", Status: p.Status, Code: p.Code, Retryable: p.Retryable,

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/ZhijieGears/officeconvert/gen"
@@ -307,7 +308,8 @@ func (c *countReader) Read(p []byte) (int, error) {
 }
 
 // noDTD reads an XML part up to its root element; a document type declaration is refused (ISO/IEC 29500-2:2021
-// section 8.1.4 forbids it in OPC parts; ODF parts have none either), which rules out external entities.
+// section 8.1.4 forbids it in OPC parts; ODF parts have none but LibreOffice's Basic ones), which rules out
+// entity declarations and external entities.
 func noDTD(r io.Reader) error {
 	d := xml.NewDecoder(r)
 	for {
@@ -320,13 +322,23 @@ func noDTD(r io.Reader) error {
 		}
 		switch t := t.(type) {
 		case xml.Directive:
-			if bytes.HasPrefix(bytes.TrimSpace(t), []byte("DOCTYPE")) {
+			if bytes.HasPrefix(bytes.TrimSpace(t), []byte("DOCTYPE")) && !basicDoctype(t) {
 				return errLimit{ProblemDTD}
 			}
 		case xml.StartElement:
 			return nil
 		}
 	}
+}
+
+// basicDoctype is the one document type declaration LibreOffice writes in ODF packages: its Basic libraries and
+// dialogs (Basic/, Dialogs/) name OpenOffice.org's public DTD by a file name only, with no internal subset, so no
+// entity is declared and nothing is fetched (as LibreOffice 26.2.6 saves a document with a Basic module:
+// libraries.dtd, library.dtd, module.dtd; dialog.dtd for its dialogs).
+func basicDoctype(d []byte) bool {
+	f := strings.Fields(string(d))
+	return len(f) == 7 && f[2] == "PUBLIC" && strings.Join(f[3:6], " ") == `"-//OpenOffice.org//DTD OfficeDocument 1.0//EN"` &&
+		slices.Contains([]string{`"libraries.dtd"`, `"library.dtd"`, `"module.dtd"`, `"dialog.dtd"`}, f[6])
 }
 
 // odfEncrypted tells whether an ODF manifest lists encrypted files (OpenDocument 1.3 Part 2 section 4.8: a

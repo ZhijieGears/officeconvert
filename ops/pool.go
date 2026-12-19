@@ -3,6 +3,7 @@ package ops
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 )
@@ -99,8 +100,11 @@ func (p *Pool) convert(ctx context.Context, c call, limit time.Duration) ([]byte
 			}
 			return nil, errTooSlow
 		default:
-			if !errors.As(err, new(errFault)) {
+			if f, ok := errors.AsType[errFault](err); !ok {
 				in.suspect = true
+			} else if f.bridged() && !unoAlive(ctx, p.client, in.url) {
+				in.suspect = true
+				err = fmt.Errorf("%w: %s", errGone, f.text)
 			}
 			p.release(in)
 			return nil, err
