@@ -1,0 +1,5 @@
+# The record of launchpad gears/README.md section 2.3, in the fields of devkit's README (candidates.yaml).
+lang: go
+functions:
+  "旧 Office 格式（doc、xls、ppt）、WPS（wps、et、dps）、ODF、RTF 转成 docx、xlsx、pptx": []
+  "docx、xlsx、pptx 转 PDF": []
