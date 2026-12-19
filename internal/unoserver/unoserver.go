@@ -116,7 +116,11 @@ func freePort() (string, error) {
 // exits until Stop, as the deployment's supervisor does (./README.md, 基础服务).
 func (in *instance) start() error {
 	cmd := exec.Command(in.args[0], in.args[1:]...) //nolint:gosec // the unoserver of OFFICECONVERT_UNOSERVER or the PATH
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// LibreOffice 26.2.6 leaves its lu*.tmp directory in TMPDIR when it is killed: each instance gets its own, under
+	// dir. Pdeathsig (https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html) ends unoserver, and with it
+	// LibreOffice, when the test or benchmark that started it dies without Stop.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
+	cmd.Env = append(os.Environ(), "TMPDIR="+filepath.Join(in.dir, "tmp"))
 	log, err := os.OpenFile(filepath.Join(in.dir, "unoserver.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err

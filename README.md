@@ -24,7 +24,7 @@ WPS Office 的 wps、et、dps 就是 Word、Excel、PowerPoint 97–2003 的二�
 
 - **产品**：[unoserver](https://github.com/unoconv/unoserver) v3.7（MIT，Python）跑在 LibreOffice（MPL-2.0；测的是 26.2.6.3）上。一个 unoserver 实例带一个常驻的 LibreOffice，经 XML-RPC 收文件、回结果，一次转一个文件。
 - **怎样跑**：每个实例一个 systemd 服务，`Restart=always`：
-  `unoserver --interface 127.0.0.1 --port <端口> --uno-port <另一个端口> --user-installation <这个实例自己的配置目录> --temp-dir <磁盘上的目录> --conversion-timeout <limits.seconds>`。
+  `unoserver --interface 127.0.0.1 --port <端口> --uno-port <另一个端口> --user-installation <这个实例自己的配置目录> --temp-dir <磁盘上的目录> --conversion-timeout <limits.seconds>`，环境变量 `TMPDIR` 指向这个实例自己的临时目录（LibreOffice 被杀时把它的 `lu*.tmp` 目录留在那里，服务重启时清掉）。
   unoserver 要装在带 LibreOffice `uno` 模块的 Python 里（Ubuntu 的 `python3-uno`；建一个带系统包的虚拟环境再 `pip install unoserver==3.7`）。Ubuntu 还没有它的包。
 - **配置目录**：每个实例的配置目录在第一次启动前放进 [`service/registrymodifications.xcu`](service/registrymodifications.xcu)（Go 里是 `service.Profile`）：关掉宏（`DisableMacrosExecution`、`MacroSecurityLevel` 3）、关掉 OLE 与 DDE（`DisableActiveContent`）、不取文档外的链接（`BlockUntrustedRefererLinks`：图片与对象的链接，不论是网址还是本机文件）、链接一律不更新（Writer 与 Calc 的 `Update/Link`）、打开时不重算公式（`OOXMLRecalcMode`、`ODFRecalcMode`：保留文件里存的结果，`WEBSERVICE` 这类函数也就不会联网）、不写锁文件与恢复信息。LibreOffice 默认的配置会去取文档里链接的图片（`TestNoLinkFollowed` 的对照组），所以这份配置是必需的。
 - **几个实例**：一个实例同一时间只转一个文件，Gear 把各个请求的文件分给空着的实例；同时转几个就配几个实例。一个实例空闲时约 145 MB（unoserver 40 MB 加 LibreOffice 104 MB），转过一些文件后 LibreOffice 涨到约 380 MB（本机 32 次转换后的读数），给每个实例的服务设 `MemoryMax`。

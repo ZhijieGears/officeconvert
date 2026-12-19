@@ -60,6 +60,7 @@ func run(in any) ([]byte, string) {
 	out := filepath.Join(work(), "out")
 	cmd := exec.Command("soffice", "-env:UserInstallation=file://"+filepath.Join(work(), "profile"),
 		"--headless", "--norestore", "--convert-to", i.to, "--outdir", out, i.path)
+	cmd.Env = append(os.Environ(), "TMPDIR="+work())
 	if err := cmd.Run(); err != nil {
 		return nil, i.to
 	}
