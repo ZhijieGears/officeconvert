@@ -1,0 +1,126 @@
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 2f0b6dd; 2026-12-19T08:33:59Z
+# parts: 转 OOXML, 转 PDF; load: false; round 1 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/officeconvert/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/转_OOXML/c0-12        	       4	     69391 B/value	       187.8 allocs/value	    307292 cpu-ns/value	  24233892 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     71048 B/value	       187.9 allocs/value	    301500 cpu-ns/value	  24928229 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     73596 B/value	       188.9 allocs/value	    345667 cpu-ns/value	  24227734 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     73854 B/value	       188.4 allocs/value	    332146 cpu-ns/value	  24185076 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     65687 B/value	       187.0 allocs/value	    316375 cpu-ns/value	  24625828 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    131677 B/value	       200.7 allocs/value	    871833 cpu-ns/value	 107317188 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    134882 B/value	       200.1 allocs/value	    983667 cpu-ns/value	 108312302 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    128137 B/value	       198.8 allocs/value	    917833 cpu-ns/value	 105450108 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    138389 B/value	       200.8 allocs/value	    966500 cpu-ns/value	 106675804 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    131181 B/value	       198.5 allocs/value	    902917 cpu-ns/value	 104027531 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    602250 cpu-ns/value	 396796771 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    587417 cpu-ns/value	 405828180 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    574333 cpu-ns/value	 391131958 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    587250 cpu-ns/value	 398902613 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    571083 cpu-ns/value	 385958579 ns/value
+OUTSIDE	转 OOXML	自己写	calls 300	cpu-ns/value 27212563	peak-B 323596288
+OUTSIDE	转 OOXML	unoserver	calls 120	cpu-ns/value 73360775	peak-B 399753216
+OUTSIDE	转 OOXML	soffice	calls 120	cpu-ns/value 414257433	peak-B 438726656
+BenchmarkParts/转_PDF/c0-12          	       4	    219796 B/value	       950.5 allocs/value	    686950 cpu-ns/value	  65165180 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    228273 B/value	       952.3 allocs/value	    778500 cpu-ns/value	  63336931 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    231122 B/value	       953.1 allocs/value	    774200 cpu-ns/value	  62979444 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    231099 B/value	       952.8 allocs/value	    766600 cpu-ns/value	  63669430 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    224446 B/value	       952.3 allocs/value	    717350 cpu-ns/value	  63168195 ns/value
+BenchmarkParts/转_PDF/c1-12          	       2	    378090 B/value	       208.3 allocs/value	   1589200 cpu-ns/value	 100685704 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    372277 B/value	       208.3 allocs/value	   1850267 cpu-ns/value	  95131672 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    378239 B/value	       208.0 allocs/value	   1709867 cpu-ns/value	  96543359 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    377797 B/value	       208.7 allocs/value	   1529933 cpu-ns/value	  96506184 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    382708 B/value	       209.7 allocs/value	   1692333 cpu-ns/value	  96982810 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    730000 cpu-ns/value	 569778260 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    663800 cpu-ns/value	 641681963 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    591800 cpu-ns/value	 520641684 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    623400 cpu-ns/value	 560906421 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65920 B/value	        53.00 allocs/value	    585600 cpu-ns/value	 566211057 ns/value
+OUTSIDE	转 PDF	自己写	calls 125	cpu-ns/value 62229760	peak-B 381878272
+OUTSIDE	转 PDF	unoserver	calls 95	cpu-ns/value 96553115	peak-B 500600832
+OUTSIDE	转 PDF	soffice	calls 50	cpu-ns/value 481273960	peak-B 425984000
+PASS
+ok  	github.com/ZhijieGears/officeconvert/bench/compare	132.802s
+native	转 PDF	office2pdf	cases 5/5
+native	转 PDF	office2pdf	value 132504650 132677467 272505131
+native	转 PDF	office2pdf	value 132515035 132675466 272505131
+native	转 PDF	office2pdf	value 132498961 132664175 272505131
+native	转 PDF	office2pdf	value 132640437 132797290 272505131
+native	转 PDF	office2pdf	value 133972077 133831825 272505131
+native	转 PDF	office2pdf	mem 184466904
+footprint baseline heap_bytes 484680
+footprint own-ooxml heap_bytes 630216
+footprint unoserver-ooxml heap_bytes 620968
+footprint soffice-ooxml heap_bytes 546128
+footprint own-pdf heap_bytes 634512
+footprint unoserver-pdf heap_bytes 608328
+footprint soffice-pdf heap_bytes 561048
+# other programs used 0.40 cores during the round
+# power profile: performance (was performance)
+# go version go1.27.5 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 2f0b6dd; 2026-12-19T08:37:27Z
+# parts: 转 OOXML, 转 PDF; load: false; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/officeconvert/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/转_OOXML/c0-12        	       4	     75533 B/value	       189.0 allocs/value	    351333 cpu-ns/value	  24212764 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     73445 B/value	       188.4 allocs/value	    323750 cpu-ns/value	  24583223 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     69995 B/value	       188.0 allocs/value	    330104 cpu-ns/value	  23867627 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     66222 B/value	       187.2 allocs/value	    316833 cpu-ns/value	  24357608 ns/value
+BenchmarkParts/转_OOXML/c0-12        	       4	     73442 B/value	       188.4 allocs/value	    311542 cpu-ns/value	  24046692 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    134773 B/value	       199.9 allocs/value	    960917 cpu-ns/value	 104677721 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    125723 B/value	       197.6 allocs/value	    970167 cpu-ns/value	 104508369 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    147118 B/value	       201.5 allocs/value	    879250 cpu-ns/value	 105750487 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    135265 B/value	       198.6 allocs/value	    848417 cpu-ns/value	 109846273 ns/value
+BenchmarkParts/转_OOXML/c1-12        	       1	    129103 B/value	       198.1 allocs/value	    940750 cpu-ns/value	 107167358 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    522083 cpu-ns/value	 399289792 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31921 B/value	        54.00 allocs/value	    585417 cpu-ns/value	 409285629 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    524417 cpu-ns/value	 408117965 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    595667 cpu-ns/value	 397582200 ns/value
+BenchmarkParts/转_OOXML/c2-12        	       1	     31920 B/value	        54.00 allocs/value	    608917 cpu-ns/value	 405812033 ns/value
+OUTSIDE	转 OOXML	自己写	calls 300	cpu-ns/value 27105540	peak-B 319098880
+OUTSIDE	转 OOXML	unoserver	calls 120	cpu-ns/value 73568616	peak-B 397877248
+OUTSIDE	转 OOXML	soffice	calls 120	cpu-ns/value 416519541	peak-B 438976512
+BenchmarkParts/转_PDF/c0-12          	       4	    233340 B/value	       953.2 allocs/value	    804500 cpu-ns/value	  65419914 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    233170 B/value	       953.2 allocs/value	    797150 cpu-ns/value	  64293098 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    231095 B/value	       952.8 allocs/value	    744000 cpu-ns/value	  62216359 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    232734 B/value	       952.8 allocs/value	    814350 cpu-ns/value	  63810913 ns/value
+BenchmarkParts/转_PDF/c0-12          	       4	    222484 B/value	       951.2 allocs/value	    802900 cpu-ns/value	  64465650 ns/value
+BenchmarkParts/转_PDF/c1-12          	       2	    383023 B/value	       209.0 allocs/value	   1721200 cpu-ns/value	 101268328 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    381083 B/value	       209.1 allocs/value	   1806667 cpu-ns/value	  95241048 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    377290 B/value	       208.9 allocs/value	   1737867 cpu-ns/value	  97169742 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    374344 B/value	       209.7 allocs/value	   1736867 cpu-ns/value	  96689303 ns/value
+BenchmarkParts/转_PDF/c1-12          	       3	    383389 B/value	       209.6 allocs/value	   1690667 cpu-ns/value	  94747096 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    665800 cpu-ns/value	 549393124 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65920 B/value	        53.00 allocs/value	    609400 cpu-ns/value	 583505040 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65920 B/value	        53.20 allocs/value	    664600 cpu-ns/value	 588053066 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    656600 cpu-ns/value	 558727298 ns/value
+BenchmarkParts/转_PDF/c2-12          	       1	     65917 B/value	        53.00 allocs/value	    650600 cpu-ns/value	 615313364 ns/value
+OUTSIDE	转 PDF	自己写	calls 125	cpu-ns/value 62604360	peak-B 374222848
+OUTSIDE	转 PDF	unoserver	calls 95	cpu-ns/value 96373105	peak-B 507473920
+OUTSIDE	转 PDF	soffice	calls 50	cpu-ns/value 486069760	peak-B 426119168
+PASS
+ok  	github.com/ZhijieGears/officeconvert/bench/compare	133.385s
+native	转 PDF	office2pdf	cases 5/5
+native	转 PDF	office2pdf	value 133343892 133493355 272505131
+native	转 PDF	office2pdf	value 133541020 133693355 272505131
+native	转 PDF	office2pdf	value 133568534 133669892 272505131
+native	转 PDF	office2pdf	value 133422896 133582320 272505131
+native	转 PDF	office2pdf	value 133472566 133641581 272505131
+# other programs used 0.41 cores during the round
+readings of bench/results/2026-12-19-2f0b6dd written to candidates.yaml:
+  转 OOXML / 自己写: cases 12/12 ns [24233892 24212764] cpu [316375 323750] alloc [71048 73442] mem [145536]
+  转 OOXML / unoserver: cases 12/12 ns [106675804 105750487] cpu [917833 940750] alloc [131677 134773] mem [136288]
+  转 OOXML / soffice: cases 12/12 ns [396796771 405812033] cpu [587250 585417] alloc [31920 31920] mem [61448]
+  转 OOXML / office_oxide: cases 7/12 ns [] cpu [] alloc [] mem []
+  转 OOXML / HuiTurn doc2docx/xls2xlsx/ppt2pptx: cases 7/12 ns [] cpu [] alloc [] mem []
+  转 OOXML / jubarte: cases 0/12 ns [] cpu [] alloc [] mem []
+  转 PDF / 自己写: cases 5/5 ns [63336931 64293098] cpu [766600 802900] alloc [228273 232734] mem [149832]
+  转 PDF / unoserver: cases 5/5 ns [96543359 96689303] cpu [1692333 1736867] alloc [378090 381083] mem [123648]
+  转 PDF / soffice: cases 5/5 ns [566211057 583505040] cpu [623400 656600] alloc [65917 65917] mem [76368]
+  转 PDF / office2pdf: cases 5/5 ns [132515035 133472566] cpu [132677467 133641581] alloc [272505131 272505131] mem [184466904]
+OFFICECONVERT-BENCH DONE exit=0
