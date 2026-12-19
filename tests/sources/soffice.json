@@ -1,8 +1,8 @@
 {
  "reference": {
   "name": "soffice",
-  "version": "26.2.6.3",
-  "runtime": "LibreOffice 26.2.6.3 (Ubuntu 26.04 packages)",
+  "version": "26.8.3",
+  "runtime": "LibreOffice 26.8.3.1 (The Document Foundation's Linux x86-64 deb packages)",
   "settings": "soffice -env:UserInstallation=<a profile seeded with service/registrymodifications.xcu> --headless --norestore --convert-to pdf; pages counted by poppler-utils pdfinfo 26.01"
  },
  "entries": [

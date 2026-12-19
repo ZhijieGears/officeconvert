@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,6 +55,18 @@ func BenchmarkParts(b *testing.B) {
 			b.Fatal(err)
 		}
 		cands := p.BenchCandidates(cases)
+		for _, c := range p.Candidates {
+			if c.Meter != nil {
+				c.Meter.Begin()
+			}
+		}
 		b.Run(p.Name, func(b *testing.B) { bench.Part(b, cands) })
+		// The resources the candidates' own processes used in this round, which the benchmark's readings leave out
+		// (./README.md, 候选与选择).
+		for _, c := range p.Candidates {
+			if c.Meter != nil && c.Footprint != "" {
+				fmt.Println(c.Meter.Line(p.Name, c.Name))
+			}
+		}
 	}
 }

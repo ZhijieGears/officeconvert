@@ -9,9 +9,9 @@ info:
     any of those formats to PDF. Reading an old format is this conversion followed by the office Gear, composed by
     the caller.
 
-    The conversion itself runs in the Office-conversion base service of the deployment (LibreOffice behind
-    unoserver, gear.yaml services), reached at the addresses of the configuration (gear.yaml config converter).
-    Each address converts one file at a time; the Gear spreads the files of all requests over them.
+    The conversion itself runs in the Office-conversion base service of the deployment (LibreOffice 26.8.3 driven
+    through LibreOfficeKit by lokd, gear.yaml services), reached at the addresses of the configuration (gear.yaml
+    config converter). lokd queues the files for its LibreOffice workers, each converting one file at a time.
 
     Files travel in the request and the response as base64. Every operation takes a batch and returns one result
     per file, in the same order. A file that cannot be converted is a normal result (problems, no file), not an
@@ -24,15 +24,18 @@ info:
     CRC checked) and ratio (default 200: no entry may inflate to more than this many times its compressed size once
     it is past 1 MiB); no XML part or flat ODF file may carry a document type declaration (DOCTYPE), which rules
     out external entities and entity expansion; OLE compound files (the binary formats) must have a sound header,
-    allocation tables and directory. The converter is told the import filter of the format found, so a file is
-    never handed to another of LibreOffice's import filters. It runs with macros disabled, active content (OLE
-    objects, DDE) disabled, links to other files and to the network neither updated nor fetched and formulas not
-    recalculated on load, so cached results are kept (the base service's profile, service/registrymodifications.xcu).
+    allocation tables and directory. The file goes to the converter under the extension of the format found. The
+    converter runs in a network namespace of its own, with documents' macros at the very high security level (none
+    runs), active content (OLE objects, DDE) disabled, links to other files and to the network neither updated nor
+    fetched and formulas not recalculated on load, so cached results are kept (the base service's profile,
+    service/registrymodifications.xcu).
     Each file converts within seconds (default 120) and the caller's time budget (Gear-Timeout), whichever ends
     first; a PDF stops after pages (default 1000) pages. The limits are the Gear's configuration (gear.yaml config
     limits, gearkit's serve --config FILE).
 
-    The converted file is never encrypted: a file opened with its password converts to a file without one.
+    An encrypted ODF or Office Open XML file opens with its password; an encrypted Word, Excel or PowerPoint 97–2003
+    file opens only under Office's default password (LibreOfficeKit stops on their password request, so the
+    converter never asks it). The converted file is never encrypted.
   license:
     name: Apache-2.0
 paths:
@@ -168,7 +171,7 @@ components:
         to more than ratio times its compressed size. dtd: an XML part or flat ODF file with a document type
         declaration. malformed: a damaged container (ZIP entries or CRCs, OLE compound file header, allocation
         tables or directory, a package without its main part). encrypted: password-protected, and no password or
-        a wrong one was given. unreadable: the converter could not open or convert the file. too_many_pages: the PDF
+        a wrong one was given, or a Word, Excel or PowerPoint 97–2003 file under a password of its own. unreadable: the converter could not open or convert the file. too_many_pages: the PDF
         would have more than pages pages. too_slow: not converted within seconds; the converter is restarted.
         crashed: the converter stopped while converting the file; it is restarted.
       x-extensible-enum: [format, too_large, too_many_parts, ratio, dtd, malformed, encrypted, unreadable, too_many_pages, too_slow, crashed]

@@ -11,10 +11,17 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
+	"time"
 
+	"github.com/ZhijieGears/officeconvert/bench/adapt/readings"
+	"github.com/ZhijieGears/officeconvert/internal/lokd"
 	"github.com/ZhijieGears/officeconvert/ops"
 	"github.com/ZhijieGears/officeconvert/service"
 )
+
+// Meter adds up the soffice processes.
+var Meter = readings.ForProcesses()
 
 var work = sync.OnceValue(func() string {
 	dir, err := os.MkdirTemp("", "officeconvert-soffice-")
@@ -58,10 +65,16 @@ func prepare(k map[string]any, to string) any {
 func run(in any) ([]byte, string) {
 	i, _ := in.(input)
 	out := filepath.Join(work(), "out")
-	cmd := exec.Command("soffice", "-env:UserInstallation=file://"+filepath.Join(work(), "profile"),
+	Meter.Calls.Add(1)
+	cmd := exec.Command(filepath.Join(lokd.Program(), "soffice"), "-env:UserInstallation=file://"+filepath.Join(work(), "profile"), //nolint:gosec // LibreOffice's soffice
 		"--headless", "--norestore", "--convert-to", i.to, "--outdir", out, i.path)
 	cmd.Env = append(os.Environ(), "TMPDIR="+work())
-	if err := cmd.Run(); err != nil {
+	err := cmd.Run()
+	if u, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok {
+		// getrusage(2): the times and the largest resident set (KiB) of soffice and the processes it waited for.
+		Meter.Add(time.Duration(u.Utime.Nano()+u.Stime.Nano()), u.Maxrss*1024)
+	}
+	if err != nil {
 		return nil, i.to
 	}
 	path := filepath.Join(out, strings.TrimSuffix(filepath.Base(i.path), filepath.Ext(i.path))+"."+i.to)
@@ -80,7 +93,7 @@ func RunOoxml(in any) any {
 	if b == nil {
 		return map[string]any{"problems": []string{"unreadable"}}
 	}
-	return map[string]any{"to": to, "problems": []string{}, "size": len(b)}
+	return map[string]any{"to": to, "problems": []string{}, "file": b}
 }
 
 func PreparePdf(k map[string]any) any { return prepare(k, "pdf") }

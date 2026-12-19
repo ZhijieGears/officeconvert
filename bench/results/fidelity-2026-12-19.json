@@ -1,0 +1,526 @@
+{
+ "documents": [
+  {
+   "stem": "clean__010cd893de_003c49178daa9062e84e769e1d6ab945d773ead75ca6da68",
+   "word_pages": 4,
+   "jubarte_published_score": "42.8",
+   "scores": {
+    "docxide-pdf": 64.85698,
+    "jubarte": 85.0954,
+    "office2pdf": 39.96900000000001,
+    "自己写": 81.430175
+   },
+   "ms": {
+    "docxide-pdf": 198,
+    "jubarte": 91,
+    "office2pdf": 529,
+    "自己写": 2996
+   }
+  },
+  {
+   "stem": "clean__082d9aa8f2_78a0884f59673c9880c3e5e1b556be7401a73e25b0af4358",
+   "word_pages": 3,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 91.8207,
+    "jubarte": 95.94833333333334,
+    "office2pdf": 90.22576666666666,
+    "自己写": 95.48813333333334
+   },
+   "ms": {
+    "docxide-pdf": 18,
+    "jubarte": 47,
+    "office2pdf": 439,
+    "自己写": 200
+   }
+  },
+  {
+   "stem": "clean__13ccf06a72_file_71",
+   "word_pages": 1,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 98.6656,
+    "jubarte": 99.9983,
+    "office2pdf": 96.8929,
+    "自己写": 99.9992
+   },
+   "ms": {
+    "docxide-pdf": 6,
+    "jubarte": 11,
+    "office2pdf": 386,
+    "自己写": 25
+   }
+  },
+  {
+   "stem": "clean__1811a17455_015348d20af4b6360c5efc7cc2fc6a4326b3fae66e698f2a",
+   "word_pages": 1,
+   "jubarte_published_score": "63.24",
+   "scores": {
+    "docxide-pdf": 91.61550000000001,
+    "jubarte": 47.34270000000001,
+    "office2pdf": 93.2536,
+    "自己写": 93.6869
+   },
+   "ms": {
+    "docxide-pdf": 8,
+    "jubarte": 18,
+    "office2pdf": 401,
+    "自己写": 41
+   }
+  },
+  {
+   "stem": "clean__1e212fbfdc_file_122",
+   "word_pages": 1,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 99.55850000000001,
+    "jubarte": 99.9893,
+    "office2pdf": 100,
+    "自己写": 99.9926
+   },
+   "ms": {
+    "docxide-pdf": 4,
+    "jubarte": 9,
+    "office2pdf": 387,
+    "自己写": 37
+   }
+  },
+  {
+   "stem": "clean__2559791938_000fc5c18b76d181aa59daf3814d2121c6d11cb35a7dd069",
+   "word_pages": 1,
+   "jubarte_published_score": "83.56",
+   "scores": {
+    "docxide-pdf": 41.130750000000006,
+    "jubarte": 99.3394,
+    "office2pdf": 90.0705,
+    "自己写": 83.9234
+   },
+   "ms": {
+    "docxide-pdf": 9,
+    "jubarte": 38,
+    "office2pdf": 396,
+    "自己写": 37
+   }
+  },
+  {
+   "stem": "clean__2c8278c511_00267d8993494cde9c51edff5cfcd0f54d41ba65399b312a",
+   "word_pages": 2,
+   "jubarte_published_score": "58.51",
+   "scores": {
+    "docxide-pdf": 58.954866666666675,
+    "jubarte": 96.00565,
+    "office2pdf": 89.4152,
+    "自己写": 89.12780000000001
+   },
+   "ms": {
+    "docxide-pdf": 35,
+    "jubarte": 19,
+    "office2pdf": 414,
+    "自己写": 84
+   }
+  },
+  {
+   "stem": "clean__3186dce1c9_000af17f67209a4fbaeda7573992d956d66d3eb76a32b275",
+   "word_pages": 1,
+   "jubarte_published_score": "60.73",
+   "scores": {
+    "docxide-pdf": 44.64085,
+    "jubarte": 94.6946,
+    "office2pdf": 89.5944,
+    "自己写": 44.77435
+   },
+   "ms": {
+    "docxide-pdf": 53,
+    "jubarte": 24,
+    "office2pdf": 578,
+    "自己写": 114
+   }
+  },
+  {
+   "stem": "clean__3c4058034c_00f45b1b7812db57f5a024f116de6c6f0cfab5b79c9bc336",
+   "word_pages": 2,
+   "jubarte_published_score": "79.26",
+   "scores": {
+    "docxide-pdf": 59.47243333333332,
+    "jubarte": 88.68755,
+    "office2pdf": 87.7938,
+    "自己写": 98.2059
+   },
+   "ms": {
+    "docxide-pdf": 101,
+    "jubarte": 239,
+    "office2pdf": 810,
+    "自己写": 360
+   }
+  },
+  {
+   "stem": "clean__41f0a98a46_numbered_list_demo_id_paraid_overflow",
+   "word_pages": 1,
+   "jubarte_published_score": "66.31",
+   "scores": {
+    "docxide-pdf": 99.6344,
+    "jubarte": 99.74,
+    "office2pdf": 99.7722,
+    "自己写": 99.76559999999999
+   },
+   "ms": {
+    "docxide-pdf": 3,
+    "jubarte": 9,
+    "office2pdf": 387,
+    "自己写": 21
+   }
+  },
+  {
+   "stem": "clean__4951736f32_000f3a4e95ad716aa35a7adc4379327d7fd20c4d15602c2b",
+   "word_pages": 2,
+   "jubarte_published_score": "71.25",
+   "scores": {
+    "docxide-pdf": 61.56753333333334,
+    "jubarte": 97.6924,
+    "office2pdf": 92.37855,
+    "自己写": 98.24875
+   },
+   "ms": {
+    "docxide-pdf": 8,
+    "jubarte": 24,
+    "office2pdf": 269,
+    "自己写": 42
+   }
+  },
+  {
+   "stem": "clean__510fc04622_2e1b3238f72dd915c2fe92d6a01c213169f0992205e89bef",
+   "word_pages": 2,
+   "jubarte_published_score": "82.02",
+   "scores": {
+    "docxide-pdf": 98.11085,
+    "jubarte": 96.8238,
+    "office2pdf": 88.2127,
+    "自己写": 98.81315000000001
+   },
+   "ms": {
+    "docxide-pdf": 14,
+    "jubarte": 41,
+    "office2pdf": 278,
+    "自己写": 74
+   }
+  },
+  {
+   "stem": "clean__584d80b6b1_001d5e43c6d6c6d18cb3a0390fa683e532284f72def04e2b",
+   "word_pages": 2,
+   "jubarte_published_score": "80.09",
+   "scores": {
+    "docxide-pdf": 93.875,
+    "jubarte": 98.74395,
+    "office2pdf": 92.38545,
+    "自己写": 95.29115
+   },
+   "ms": {
+    "docxide-pdf": 14,
+    "jubarte": 46,
+    "office2pdf": 460,
+    "自己写": 61
+   }
+  },
+  {
+   "stem": "clean__60173fbf12_file_172",
+   "word_pages": 3,
+   "jubarte_published_score": "99.99",
+   "scores": {
+    "docxide-pdf": 99.9216,
+    "jubarte": 99.94579999999999,
+    "office2pdf": 99.8641,
+    "自己写": 99.86686666666667
+   },
+   "ms": {
+    "docxide-pdf": 8,
+    "jubarte": 11,
+    "office2pdf": 389,
+    "自己写": 28
+   }
+  },
+  {
+   "stem": "clean__67f497f378_03a7fb6a57b0d73f9c73c2d5556fe93c751bbe991f3a84ec",
+   "word_pages": 4,
+   "jubarte_published_score": "58.16",
+   "scores": {
+    "docxide-pdf": 95.675,
+    "jubarte": 97.35527499999999,
+    "office2pdf": 66.71495,
+    "自己写": 95.93555
+   },
+   "ms": {
+    "docxide-pdf": 29,
+    "jubarte": 20,
+    "office2pdf": 472,
+    "自己写": 66
+   }
+  },
+  {
+   "stem": "clean__72956de30c_b6416f729015c6f0441e0f472adb6c4cba663dff0dd28d6b",
+   "word_pages": 3,
+   "jubarte_published_score": "91.08",
+   "scores": {
+    "docxide-pdf": 88.76276666666666,
+    "jubarte": 98.81353333333334,
+    "office2pdf": 95.6948,
+    "自己写": 98.13023333333332
+   },
+   "ms": {
+    "docxide-pdf": 18,
+    "jubarte": 32,
+    "office2pdf": 419,
+    "自己写": 134
+   }
+  },
+  {
+   "stem": "clean__7c568a0c73_line_spacing_demo_id_paraid_overflow_marketing_s",
+   "word_pages": 1,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 98.7068,
+    "jubarte": 99.726,
+    "office2pdf": 99.7681,
+    "自己写": 99.76559999999999
+   },
+   "ms": {
+    "docxide-pdf": 4,
+    "jubarte": 12,
+    "office2pdf": 385,
+    "自己写": 24
+   }
+  },
+  {
+   "stem": "clean__8393268b59_right_alignment_demo_id_paraid_overflow_2_right",
+   "word_pages": 1,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 99.2234,
+    "jubarte": 99.9406,
+    "office2pdf": 99.9942,
+    "自己写": 99.9884
+   },
+   "ms": {
+    "docxide-pdf": 6,
+    "jubarte": 9,
+    "office2pdf": 405,
+    "自己写": 23
+   }
+  },
+  {
+   "stem": "clean__88ca4973bc_2f32ace542a5cf1e3ce7ae99904c4367c33ef810e5a15775",
+   "word_pages": 3,
+   "jubarte_published_score": "93.71",
+   "scores": {
+    "docxide-pdf": 93.72319999999999,
+    "jubarte": 93.04446666666666,
+    "office2pdf": 57.18456666666667,
+    "自己写": 56.998566666666676
+   },
+   "ms": {
+    "docxide-pdf": 11,
+    "jubarte": 22,
+    "office2pdf": 276,
+    "自己写": 48
+   }
+  },
+  {
+   "stem": "clean__8f608a1558_yellow_highlight_italic_demo_style_default_missi",
+   "word_pages": 1,
+   "jubarte_published_score": "97.08",
+   "scores": {
+    "docxide-pdf": 98.6309,
+    "jubarte": 99.9571,
+    "office2pdf": 99.4949,
+    "自己写": 99.94969999999999
+   },
+   "ms": {
+    "docxide-pdf": 5,
+    "jubarte": 13,
+    "office2pdf": 392,
+    "自己写": 24
+   }
+  },
+  {
+   "stem": "clean__992a706bab_003f6eae08417a020a7650beceacb98bdaad173aa528504f",
+   "word_pages": 2,
+   "jubarte_published_score": "95.32",
+   "scores": {
+    "docxide-pdf": 94.4308,
+    "jubarte": 97.85034999999999,
+    "office2pdf": 94.1041,
+    "自己写": 94.0196
+   },
+   "ms": {
+    "docxide-pdf": 8,
+    "jubarte": 18,
+    "office2pdf": 399,
+    "自己写": 43
+   }
+  },
+  {
+   "stem": "clean__a112ab39da_file_171",
+   "word_pages": 1,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 99.6575,
+    "jubarte": 99.99090000000001,
+    "office2pdf": 99.9959,
+    "自己写": 99.9901
+   },
+   "ms": {
+    "docxide-pdf": 6,
+    "jubarte": 10,
+    "office2pdf": 387,
+    "自己写": 24
+   }
+  },
+  {
+   "stem": "clean__a789872985_da406ab4e4c16c2b9bd6fc462214e6049e9f45c41e2111c8",
+   "word_pages": 4,
+   "jubarte_published_score": "93.21",
+   "scores": {
+    "docxide-pdf": 94.386075,
+    "jubarte": 99.65155,
+    "office2pdf": 99.724575,
+    "自己写": 95.9569
+   },
+   "ms": {
+    "docxide-pdf": 10,
+    "jubarte": 22,
+    "office2pdf": 395,
+    "自己写": 38
+   }
+  },
+  {
+   "stem": "clean__affe6c2bdb_000ff4412a9a24cdcfb8f0a3f8c5108de1cc4e4450134017",
+   "word_pages": 1,
+   "jubarte_published_score": "94.81",
+   "scores": {
+    "docxide-pdf": 45.61285,
+    "jubarte": 98.0351,
+    "office2pdf": 87.8868,
+    "自己写": 98.9618
+   },
+   "ms": {
+    "docxide-pdf": 12,
+    "jubarte": 23,
+    "office2pdf": 269,
+    "自己写": 53
+   }
+  },
+  {
+   "stem": "clean__b8eddffd09_010a2c9e894ae5cd795ff229cd191c78eec318c74c4ed15e",
+   "word_pages": 3,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 67.538275,
+    "jubarte": 68.48145,
+    "office2pdf": 67.1593,
+    "自己写": 66.468075
+   },
+   "ms": {
+    "docxide-pdf": 29,
+    "jubarte": 82,
+    "office2pdf": 344,
+    "自己写": 157
+   }
+  },
+  {
+   "stem": "clean__bfca1179b6_1ebd22491c6e35391763e71b8061cf7208dd7ce17c7dac60",
+   "word_pages": 2,
+   "jubarte_published_score": "90.62",
+   "scores": {
+    "docxide-pdf": 98.4007,
+    "jubarte": 99.1009,
+    "office2pdf": 91.02955,
+    "自己写": 98.75880000000001
+   },
+   "ms": {
+    "docxide-pdf": 11,
+    "jubarte": 30,
+    "office2pdf": 408,
+    "自己写": 50
+   }
+  },
+  {
+   "stem": "clean__caa07b2eac_5c10dcd62b9d099b057d74e201379f0ebcaeef69e0a69b42",
+   "word_pages": 4,
+   "jubarte_published_score": "95.65",
+   "scores": {
+    "docxide-pdf": 94.098675,
+    "jubarte": 94.8806,
+    "office2pdf": 86.783875,
+    "自己写": 94.0739
+   },
+   "ms": {
+    "docxide-pdf": 29,
+    "jubarte": 42,
+    "office2pdf": 306,
+    "自己写": 90
+   }
+  },
+  {
+   "stem": "clean__d3cb09557b_00f49849751d199fcbecdeedc2c10e19913d47700c52fdce",
+   "word_pages": 2,
+   "jubarte_published_score": "",
+   "scores": {
+    "docxide-pdf": 98.72495,
+    "jubarte": 98.78344999999999,
+    "office2pdf": 95.41770000000001,
+    "自己写": 98.19785
+   },
+   "ms": {
+    "docxide-pdf": 14,
+    "jubarte": 31,
+    "office2pdf": 280,
+    "自己写": 93
+   }
+  },
+  {
+   "stem": "clean__da533ddf21_44371e429fc2916cb3a7b9acd07f8e836dc6c7cbc81fdbbd",
+   "word_pages": 2,
+   "jubarte_published_score": "83.71",
+   "scores": {
+    "docxide-pdf": 93.71465,
+    "jubarte": 97.2135,
+    "office2pdf": 94.99029999999999,
+    "自己写": 94.12175
+   },
+   "ms": {
+    "docxide-pdf": 9,
+    "jubarte": 31,
+    "office2pdf": 282,
+    "自己写": 47
+   }
+  },
+  {
+   "stem": "clean__e3f5a2a35c_e03589ba2d798e04b15f136145db0af574edb4a886f65050",
+   "word_pages": 2,
+   "jubarte_published_score": "88.34",
+   "scores": {
+    "docxide-pdf": 93.66704999999999,
+    "jubarte": 98.8814,
+    "office2pdf": 96.2464,
+    "自己写": 99.48295
+   },
+   "ms": {
+    "docxide-pdf": 9,
+    "jubarte": 18,
+    "office2pdf": 392,
+    "自己写": 30
+   }
+  }
+ ],
+ "mean": {
+  "docxide-pdf": 85.29263850000001,
+  "jubarte": 94.72511194444445,
+  "office2pdf": 89.40060611111112,
+  "自己写": 92.31379166666665
+ },
+ "method": {
+  "documents": 30,
+  "dpi": 36,
+  "renderer": "pdf Gear v0.2.0 compareLayout",
+  "threshold": 64
+ }
+}

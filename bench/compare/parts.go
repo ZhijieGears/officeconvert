@@ -6,8 +6,11 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/officeconvert/bench/adapt/external"
 	"github.com/ZhijieGears/officeconvert/bench/adapt/own"
+	"github.com/ZhijieGears/officeconvert/bench/adapt/readings"
 	"github.com/ZhijieGears/officeconvert/bench/adapt/soffice"
+	"github.com/ZhijieGears/officeconvert/bench/adapt/unoserver"
 	"github.com/ZhijieGears/officeconvert/bench/cases"
 	"github.com/ZhijieGears/officeconvert/internal/casejson"
 )
@@ -19,6 +22,8 @@ type Candidate struct {
 	Footprint string
 	Prepare   func(c map[string]any) any
 	Run       func(in any) any
+	// Meter reads what the candidate's own processes use outside the Go process, when it has any.
+	Meter *readings.Meter
 }
 
 func (c Candidate) Input(k map[string]any) any {
@@ -57,15 +62,20 @@ var Parts = []Part{
 	{
 		Name: "转 OOXML", Check: check("to", "problems"),
 		Candidates: []Candidate{
-			{Name: Own, Footprint: "own-ooxml", Prepare: own.PrepareOoxml, Run: own.RunOoxml},
-			{Name: "soffice", Footprint: "soffice-ooxml", Prepare: soffice.PrepareOoxml, Run: soffice.RunOoxml},
+			{Name: Own, Footprint: "own-ooxml", Prepare: own.PrepareOoxml, Run: own.RunOoxml, Meter: own.Meter},
+			{Name: "unoserver", Footprint: "unoserver-ooxml", Prepare: unoserver.PrepareOoxml, Run: unoserver.RunOoxml, Meter: unoserver.Meter},
+			{Name: "soffice", Footprint: "soffice-ooxml", Prepare: soffice.PrepareOoxml, Run: soffice.RunOoxml, Meter: soffice.Meter},
+			{Name: "office_oxide", Prepare: external.Prepare, Run: external.RunOfficeOxide},
+			{Name: "HuiTurn doc2docx/xls2xlsx/ppt2pptx", Prepare: external.Prepare, Run: external.RunHuiTurn},
+			{Name: "jubarte", Prepare: external.Prepare, Run: external.RunJubarte},
 		},
 	},
 	{
 		Name: "转 PDF", Check: check("pages", "problems"),
 		Candidates: []Candidate{
-			{Name: Own, Footprint: "own-pdf", Prepare: own.PreparePdf, Run: own.RunPdf},
-			{Name: "soffice", Footprint: "soffice-pdf", Prepare: soffice.PreparePdf, Run: soffice.RunPdf},
+			{Name: Own, Footprint: "own-pdf", Prepare: own.PreparePdf, Run: own.RunPdf, Meter: own.Meter},
+			{Name: "unoserver", Footprint: "unoserver-pdf", Prepare: unoserver.PreparePdf, Run: unoserver.RunPdf, Meter: unoserver.Meter},
+			{Name: "soffice", Footprint: "soffice-pdf", Prepare: soffice.PreparePdf, Run: soffice.RunPdf, Meter: soffice.Meter},
 		},
 	},
 }
