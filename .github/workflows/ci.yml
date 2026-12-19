@@ -5,7 +5,14 @@ jobs:
   gear:
     if: "!startsWith(github.ref, 'refs/tags/data/')"
     uses: ZhijieGears/.github/.github/workflows/go-gear.yml@main
-    with: {race: true}
+    # The base service the tests start (README.md, 测试): LibreOffice with its LibreOfficeKit headers for lokd,
+    # bubblewrap for its network namespace, pdftotext and the fonts the deployment carries.
+    with:
+      race: true
+      apt-packages: >-
+        libreofficekit-dev libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui bubblewrap
+        poppler-utils fonts-noto-cjk fonts-noto-core fonts-dejavu-core fonts-liberation fonts-crosextra-carlito
+        fonts-crosextra-caladea
     permissions: {contents: write}
   data:
     if: "startsWith(github.ref, 'refs/tags/data/')"

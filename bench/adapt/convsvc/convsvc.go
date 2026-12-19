@@ -52,9 +52,13 @@ func Lokd() *lokd.Service {
 		dir, err := os.MkdirTemp("", "officeconvert-bench-")
 		if err == nil {
 			dirs = append(dirs, dir)
-			lokdSvc, err = lokd.Start(Root(), dir, lokd.Options{
-				Workers: 2, RestartAfter: 1000, Timeout: 10 * time.Minute, Profile: service.Profile, Scope: scope("lokd"),
-			})
+			o := lokd.Options{Workers: 2, RestartAfter: 1000, Timeout: 10 * time.Minute, Profile: service.Profile, Scope: scope("lokd")}
+			if lokdSvc, err = lokd.Start(Root(), dir, o); err != nil {
+				// Without a systemd user manager (a CI runner) there is no scope: the service runs as is, and its
+				// OUTSIDE readings stay empty (./README.md, 候选与选择).
+				o.Scope = ""
+				lokdSvc, err = lokd.Start(Root(), dir, o)
+			}
 		}
 		if err != nil {
 			panic(err)

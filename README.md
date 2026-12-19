@@ -70,7 +70,7 @@ WPS Office 的 wps、et、dps 就是 Word、Excel、PowerPoint 97–2003 的二�
 
 ## 测试
 
-- 测试要转换服务：测试自己构建 lokd（`go build ./lokd`，cgo；或用 `OFFICECONVERT_LOKD` 给的现成程序），在 bubblewrap 的 `--unshare-net` 里起两个工作进程（`internal/lokd`）。LibreOffice 的 program 目录从 `OFFICECONVERT_LIBREOFFICE` 来（不给时是发行版的 `/usr/lib/libreoffice/program`）；字体照部署由 `FONTCONFIG_FILE` 给。还要 bubblewrap、bash 与 poppler-utils 的 `pdftotext`（读 PDF 的文字）。这些只在测试时用，不随 Gear 分发。CI 只能从 apt 装：`gcc`、`libreofficekit-dev`、`libreoffice-writer-nogui`、`libreoffice-calc-nogui`、`libreoffice-impress-nogui`、`bubblewrap`、`poppler-utils` 与上面的字体，装到的是发行版的 LibreOffice，不是钉住的 26.8.3；GitHub 的运行器上 bubblewrap 能不能建用户命名空间没有核实。
+- 测试要转换服务：测试自己构建 lokd（`go build ./lokd`，cgo；或用 `OFFICECONVERT_LOKD` 给的现成程序），在 bubblewrap 的 `--unshare-net` 里起两个工作进程（`internal/lokd`）。LibreOffice 的 program 目录从 `OFFICECONVERT_LIBREOFFICE` 来（不给时是发行版的 `/usr/lib/libreoffice/program`）；字体照部署由 `FONTCONFIG_FILE` 给。还要 bubblewrap、bash 与 poppler-utils 的 `pdftotext`（读 PDF 的文字）。这些只在测试时用，不随 Gear 分发。CI（`.github/workflows/ci.yml` 的 `apt-packages`）从 apt 装 `libreofficekit-dev`、`libreoffice-writer-nogui`、`libreoffice-calc-nogui`、`libreoffice-impress-nogui`、`bubblewrap`、`poppler-utils` 与上面的字体；`ubuntu-latest` 是 Ubuntu 26.04，装到的是发行版的 LibreOffice 26.2，不是部署钉住的 26.8.3（本机用发行版的 26.2.6 跑过整套测试，通过）。运行器上没有 unoserver、uv 与 jubarte，`bench/` 的正确性测试里它们的用例数是 0，测试不因此失败；没有 systemd 的用户实例时 lokd 不进 scope，OUTSIDE 读数为空。
 - 期望值不出自转换本身：转出的 OOXML 由 office Gear 读回，PDF 的文字由 pdftotext 读出、字体由 pdf Gear 列出，和输入里的文字比——二进制的输入由 Apache POI 读（[`tests/sources/poi.json`](tests/sources/poi.json)，读的程序是 [`tests/sources/poi/Extract.java`](tests/sources/poi/Extract.java)），生成的输入由生成器给出，OOXML 的输入由 office Gear 读。页数取自 Word 写在文件里的页数，没有的取自直接调 LibreOffice 的结果（[`tests/sources/soffice.json`](tests/sources/soffice.json)）。pdf Gear v0.2.0 从 LibreOffice 的 PDF 里取文字时会漏字（`SampleDoc.doc` 的 “Black” 少了 k），所以文字改用 pdftotext，修好后换回 pdf Gear。
 - 用例的文件在 `tests/files/`，每个的出处、许可与期望值写在生成器 [`tests/make/main.go`](tests/make/main.go) 的表里：Apache POI 与 Apache Tika 的测试文件（Apache-2.0），LibreOffice 的测试文件（MPL-2.0），`encrypted-secret.docx` 是 LibreOffice 26.2.6 把生成的文档加了密码 `secret` 存的。别的用例由 [`tests/make/docs.go`](tests/make/docs.go) 生成。
 
@@ -103,7 +103,32 @@ WPS Office 的 wps、et、dps 就是 Word、Excel、PowerPoint 97–2003 的二�
 - `bench/native/office2pdf`：office2pdf 0.12.1 的原生量法（Rust），列在 `bench/native.yaml`。
 - `bench/fidelity`：docx 转 PDF 的保真，对 neurotic_docx_bench 2026-12 的 30 份文件（ODC-By 1.0；文件本身另有权利，不进仓库，用的文件名与 sha256 在结果里）与 Word 导出的 PDF 打分：`go run ./fidelity --dir <子集> --jubarte … --docxide … --office2pdf …`，结果在 `bench/results/fidelity-2026-12-19.json`。jubarte 94.73、LibreOffice 92.31、office2pdf 89.40、docxide-pdf 85.29；jubarte 与 LibreOffice 的差在波动之内，docx 转 PDF 仍走基础服务。
 
-结论还没有：计时由协调的会话跑。
+### 结论
+
+两个部分都选 lokd（自己写的这一行）：LibreOffice 26.8.3 经 LibreOfficeKit 常驻在 lokd 的工作进程里。读数是 2026-12-19 在本机（i5-12450H，性能电源模式，别的程序约占 0.4 核）两轮的中位数，原始输出在 `bench/results/2026-12-19-2f0b6dd/`，服务进程的 CPU 与内存峰值是其中的 OUTSIDE 行：
+
+| 部分 | 跑法 | 每份耗时 | 服务进程的 CPU | 内存峰值 |
+| --- | --- | --: | --: | --: |
+| 转 OOXML（12 份） | lokd（2 个工作进程） | 24.2 ms | 27 ms | 320 MB |
+| | unoserver（2 个实例） | 106 ms | 73 ms | 398 MB |
+| | 每份起一次 soffice | 400 ms | 415 ms | 439 MB |
+| 转 PDF（5 份 OOXML） | lokd | 64 ms | 62 ms | 378 MB |
+| | unoserver | 97 ms | 96 ms | 504 MB |
+| | 每份起一次 soffice | 566–584 ms | 约 480 ms | 426 MB |
+| | office2pdf（Rust，原生） | 133 ms | 133 ms | 常驻 184 MB，每份分配 272 MB |
+
+- **波动**：每个读数两轮相差不超过 3.1%（差得最多的是每份起一次 soffice 转 PDF：566 与 584 ms），候选之间的差是 1.5–16 倍，远在波动之外。
+- **docx 转 PDF 的保真**（`bench/fidelity`，30 份与 Word 自己导出的 PDF 比）：
+
+  | 候选 | 分数 | 失败 |
+  | --- | --: | --: |
+  | jubarte 0.21.0 | 94.73 | 0 |
+  | LibreOffice 26.8.3（lokd） | 92.31 | 0 |
+  | office2pdf 0.12.1 | 89.40 | 0 |
+  | docxide-pdf 0.23.2 | 85.29 | 0 |
+
+- **为什么纯 Rust 的转换器不胜出**：jubarte 与 docxide-pdf 只转 docx，转不了 xlsx、pptx，更转不了 doc、ODF、RTF，基础服务因此省不掉；jubarte 比 LibreOffice 高 2.41 分，30 份的配对标准误 2.67，19 份更高，差在波动之内（公开榜单上的 78.35 对 58.80 出自它的作者，这里没有复现出那样的差距）。office2pdf 三种都转，但慢一倍、每份分配 272 MB，docx 的分数也低于 LibreOffice，加密的 OOXML 与旧格式都不收。所以 docx、xlsx、pptx 转 PDF 都走基础服务。
+- **什么时候该复测**：LibreOffice 换大版本或 gotenberg/lok 换版本时；纯 Rust 的转换器（jubarte、office2pdf）支持了 xlsx 与 pptx，或者 docx 的分数明显超过 LibreOffice 时；工作进程数或 `restart-after` 的设法改了时。
 
 ## 版本
 
