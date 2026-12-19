@@ -125,7 +125,7 @@ func TestCFB(t *testing.T) {
 	if f, _ := Sniff(cfbFile("WordDocument", fib, chain...), DefaultLimits()); !f.Encrypted {
 		t.Error("fEncrypted is not read")
 	}
-	loop := cfbFile("WordDocument", fib, 3, 2) // sector 3 points back to sector 2
+	loop := cfbFile("WordDocument", fib, 3, 2) // [MS-CFB] section 2.3: FAT entry 3 points back to sector 2
 	done := make(chan gen.FileProblem)
 	go func() { _, p := Sniff(loop, DefaultLimits()); done <- p }()
 	select {

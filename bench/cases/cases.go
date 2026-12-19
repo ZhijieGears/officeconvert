@@ -14,7 +14,25 @@ type Source struct {
 	Generate func() []map[string]any
 }
 
-var Sources = map[string]Source{}
+// converts selects the cases of files that convert, without a password: soffice --convert-to takes none
+// (LibreOffice 26.2.6's command line), so the password cases are the Gear's tests only.
+func converts(c map[string]any) bool {
+	p, _ := c["problems"].([]any)
+	_, password := c["password"]
+	return len(p) == 0 && !password
+}
+
+// ooxml selects, of those, the Office Open XML files: the catalog's function is docx, xlsx and pptx to PDF; that the
+// Gear also takes the older formats is its own extra (./candidates.yaml).
+func ooxml(c map[string]any) bool {
+	from, _ := c["from"].(string)
+	return converts(c) && (from == "docx" || from == "xlsx" || from == "pptx")
+}
+
+var Sources = map[string]Source{
+	"转 OOXML": {File: "to-ooxml.json", Select: converts},
+	"转 PDF":   {File: "to-pdf.json", Select: ooxml},
+}
 
 func Of(part string) (Source, error) {
 	s, ok := Sources[part]

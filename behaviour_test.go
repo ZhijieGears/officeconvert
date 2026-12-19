@@ -75,8 +75,8 @@ func odt(t *testing.T, scripts, body string, extra ...[2]string) []byte {
 	manifest += `</manifest:manifest>`
 	content := `<?xml version="1.0" encoding="UTF-8"?><office:document-content ` + odfNS + `>` + scripts +
 		`<office:body><office:text>` + body + `</office:text></office:body></office:document-content>`
-	data := zipFile(t, append([][2]string{{"mimetype", "application/vnd.oasis.opendocument.text"},
-		{"META-INF/manifest.xml", manifest}, {"content.xml", content}}, extra...)...)
+	parts := [][2]string{{"mimetype", "application/vnd.oasis.opendocument.text"}, {"META-INF/manifest.xml", manifest}, {"content.xml", content}}
+	data := zipFile(t, append(parts, extra...)...)
 	// archive/zip's CreateHeader writes a data descriptor after the stored mimetype; LibreOffice 26.2 needs its sizes
 	// in the local header, so the package goes through a rewrite with them.
 	return rewriteRaw(t, data)
@@ -135,7 +135,6 @@ func docxWithImage(t *testing.T, url string) []byte {
 			`<w:p><w:r><w:t>Linked picture</w:t></w:r></w:p>` + pic + `</w:body></w:document>`})
 }
 
-// listener counts the requests a converter sends out.
 func listener(t *testing.T) (*httptest.Server, *atomic.Int64) {
 	t.Helper()
 	var n atomic.Int64
@@ -148,7 +147,7 @@ func listener(t *testing.T) (*httptest.Server, *atomic.Int64) {
 }
 
 // soffice converts with LibreOffice directly, on a profile with only the given settings: the control that shows a
-// test document does what it is built to do when nothing stops it.
+// test document does what it is built to do when nothing stops it (./README.md, 测试).
 func soffice(t *testing.T, xcu, name string, data []byte) {
 	t.Helper()
 	dir := t.TempDir()
@@ -172,7 +171,7 @@ func soffice(t *testing.T, xcu, name string, data []byte) {
 	}
 }
 
-// No link of a document is followed: not to the network, not to a local file.
+// No link of a document is followed, not to the network, not to a local file (contract/openapi.yaml, info.description).
 func TestNoLinkFollowed(t *testing.T) {
 	remote, fetched := listener(t)
 	secret := filepath.Join(t.TempDir(), "secret.txt")
@@ -225,8 +224,8 @@ func TestNoLinkFollowed(t *testing.T) {
 	}
 }
 
-// A document's Basic macro bound to its load event never runs. Its library is in LibreOffice's own form, with the
-// DOCTYPE LibreOffice writes, which the Gear lets through.
+// A document's Basic macro bound to its load event never runs (contract/openapi.yaml, info.description). Its library
+// is in LibreOffice's own form, with the DOCTYPE LibreOffice writes, which the Gear lets through.
 func TestMacrosNeverRun(t *testing.T) {
 	evidence := filepath.Join(t.TempDir(), "evidence.txt")
 	pub := `PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN"`
@@ -255,7 +254,7 @@ func TestMacrosNeverRun(t *testing.T) {
 	}
 }
 
-// Deeply nested input ends as a result, not a hang, and the converter goes on converting.
+// Deeply nested input ends as a result, not a hang, and the converter goes on converting (./README.md, 不可信的输入).
 func TestDeepNesting(t *testing.T) {
 	// 20000 spans keep content.xml under 1 MiB, below the ratio check, so the nesting reaches the converter.
 	rtf := []byte(`{\rtf1\ansi ` + strings.Repeat("{", 100000) + "deep" + strings.Repeat("}", 100000) + `}`)
@@ -305,7 +304,6 @@ func TestConcurrentRequests(t *testing.T) {
 	}
 }
 
-// slowSheet is a spreadsheet LibreOffice takes seconds to lay out and export.
 func slowSheet(t *testing.T, rows int) []byte {
 	t.Helper()
 	var b strings.Builder
@@ -320,6 +318,15 @@ func slowSheet(t *testing.T, rows int) []byte {
 		`<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>`
 	return rewriteRaw(t, zipFile(t, [2]string{"mimetype", "application/vnd.oasis.opendocument.spreadsheet"},
 		[2]string{"META-INF/manifest.xml", manifest}, [2]string{"content.xml", b.String()}))
+}
+
+func problemsOf(body map[string]any) string {
+	results, _ := body["results"].([]any)
+	if len(results) != 1 {
+		return fmt.Sprint(body)
+	}
+	r, _ := results[0].(map[string]any)
+	return fmt.Sprint(r["problems"])
 }
 
 func postGear(t *testing.T, s *httptest.Server, path string, timeout string, body any) (int, map[string]any) {
@@ -341,7 +348,7 @@ func postGear(t *testing.T, s *httptest.Server, path string, timeout string, bod
 }
 
 // The caller's time budget ends the request with a retryable timeout; a file over the configured seconds is
-// too_slow; the converter then converts again.
+// too_slow; the converter then converts again (contract/openapi.yaml, info.description).
 func TestDeadlines(t *testing.T) {
 	slow := slowSheet(t, 60000)
 	s := serverWith(t, dataDir(t), withConverter(gearkit.Config{}, "seconds=1"))
@@ -354,19 +361,17 @@ func TestDeadlines(t *testing.T) {
 		t.Errorf("a 300 ms budget took %s", took)
 	}
 	code, body = postGear(t, s, "/pdf", "", map[string]any{"files": []any{map[string]any{"file": slow}}})
-	results, _ := body["results"].([]any)
-	if code != http.StatusOK || len(results) != 1 || fmt.Sprint(results[0].(map[string]any)["problems"]) != "[too_slow]" {
+	if code != http.StatusOK || problemsOf(body) != "[too_slow]" {
 		t.Errorf("over the 1 s limit: %d %v", code, body)
 	}
 	code, body = postGear(t, s, "/ooxml", "", map[string]any{"files": []any{map[string]any{"file": []byte(`{\rtf1\ansi after\par}`)}}})
-	results, _ = body["results"].([]any)
-	if code != http.StatusOK || len(results) != 1 || fmt.Sprint(results[0].(map[string]any)["problems"]) != "[]" {
+	if code != http.StatusOK || problemsOf(body) != "[]" {
 		t.Errorf("after the timeouts: %d %v", code, body)
 	}
 }
 
 // A converter killed while it converts gives that file crashed; it is started again, and in between the Gear
-// answers a retryable unavailable, never a hang.
+// answers a retryable unavailable, never a hang (./README.md, 基础服务).
 func TestRecoversAfterKill(t *testing.T) {
 	svc, err := unoserver.Start(1, t.TempDir(), 60)
 	if err != nil {
@@ -392,8 +397,7 @@ func TestRecoversAfterKill(t *testing.T) {
 	}
 	select {
 	case body := <-done:
-		results, _ := body["results"].([]any)
-		if len(results) != 1 || fmt.Sprint(results[0].(map[string]any)["problems"]) != "[crashed]" {
+		if problemsOf(body) != "[crashed]" {
 			t.Errorf("the file being converted when LibreOffice was killed: %v", body)
 		}
 	case <-time.After(30 * time.Second):
@@ -403,7 +407,7 @@ func TestRecoversAfterKill(t *testing.T) {
 	for range 90 {
 		code, body := postGear(t, s, "/ooxml", "5000", map[string]any{"files": []any{map[string]any{"file": []byte(`{\rtf1\ansi after\par}`)}}})
 		if code == http.StatusOK {
-			if results, _ := body["results"].([]any); len(results) == 1 && fmt.Sprint(results[0].(map[string]any)["problems"]) == "[]" {
+			if problemsOf(body) == "[]" {
 				t.Logf("answers while it restarted: %v", codes)
 				return
 			}

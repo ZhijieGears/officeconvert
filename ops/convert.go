@@ -9,13 +9,11 @@ import (
 	"github.com/ZhijieGears/officeconvert/gen"
 )
 
-// Source is one file of a request.
 type Source struct {
 	Data     []byte
 	Password string
 }
 
-// Converted is the result of one file: the output, or the problems (and then no output).
 type Converted struct {
 	From     gen.Format
 	To       gen.Format
@@ -28,23 +26,35 @@ func fail(f Found, p gen.FileProblem) Converted {
 	return Converted{From: f.Format, Problems: []gen.FileProblem{p}}
 }
 
-// The Office Open XML export filter and extension of each kind (LibreOffice 26.2's filter names).
-var ooxmlOut = map[Kind]struct {
-	filter string
-	format gen.Format
-}{
-	KindText:   {"MS Word 2007 XML", FormatDocx},
-	KindSheet:  {"Calc MS Excel 2007 XML", FormatXlsx},
-	KindSlides: {"Impress MS PowerPoint 2007 XML", FormatPptx},
+// ooxmlOut is the Office Open XML export filter (LibreOffice 26.2's filter names, as unoserver v3.7's info lists them)
+// and format of each kind.
+func ooxmlOut(k Kind) (filter string, format gen.Format) {
+	switch k {
+	case KindSheet:
+		return "Calc MS Excel 2007 XML", FormatXlsx
+	case KindSlides:
+		return "Impress MS PowerPoint 2007 XML", FormatPptx
+	case KindText, KindNone:
+	}
+	return "MS Word 2007 XML", FormatDocx
 }
 
-// pdfVersion are the values of the PDF export's SelectPdfVersion filter data (LibreOffice 26.2,
-// filter/source/pdf/pdfexport.cxx): 1, 2 and 3 for PDF/A-1b, -2b and -3b; 0 is PDF 1.7.
-var pdfVersion = map[gen.PdfRequestPdfA]string{
-	gen.PdfRequestPdfANone: "0", gen.PdfRequestPdfAA1b: "1", gen.PdfRequestPdfAA2b: "2", gen.PdfRequestPdfAA3b: "3",
+// pdfVersion is the value of the PDF export's SelectPdfVersion filter data in LibreOffice 26.2: 1, 2 and 3 for
+// PDF/A-1b, -2b and -3b, 0 for PDF 1.7 (TestPDFAParts reads the part back from the XMP metadata).
+func pdfVersion(a gen.PdfRequestPdfA) (string, bool) {
+	switch a {
+	case gen.PdfRequestPdfANone:
+		return "0", true
+	case gen.PdfRequestPdfAA1b:
+		return "1", true
+	case gen.PdfRequestPdfAA2b:
+		return "2", true
+	case gen.PdfRequestPdfAA3b:
+		return "3", true
+	}
+	return "", false
 }
 
-// ToOoxml converts one file to Office Open XML.
 func (p *Pool) ToOoxml(ctx context.Context, s Source, l Limits) (Converted, error) {
 	f, problem := Sniff(s.Data, l)
 	if problem != "" {
@@ -53,36 +63,37 @@ func (p *Pool) ToOoxml(ctx context.Context, s Source, l Limits) (Converted, erro
 	if f.Kind == KindNone || f.Format == FormatDocx || f.Format == FormatXlsx || f.Format == FormatPptx {
 		return fail(f, ProblemFormat), nil
 	}
-	o := ooxmlOut[f.Kind]
-	out, err := p.convert(ctx, call{data: s.Data, convertTo: string(o.format), exportFilter: o.filter,
-		importFilter: f.Filter, password: s.Password}, l.duration())
-	if c, done, err := outcome(f, err); done {
-		return c, err
+	filter, format := ooxmlOut(f.Kind)
+	c := call{data: s.Data, convertTo: string(format), exportFilter: filter, importFilter: f.Filter, password: s.Password}
+	out, err := p.convert(ctx, c, l.duration())
+	if r, done, err := outcome(f, err); done {
+		return r, err
 	}
 	// ISO/IEC 29500-2:2021 annex C: an OPC package is a ZIP archive.
 	if !bytes.HasPrefix(out, []byte("PK\x03\x04")) {
 		return fail(f, ProblemUnreadable), nil
 	}
-	return Converted{From: f.Format, To: o.format, File: out, Problems: []gen.FileProblem{}}, nil
+	return Converted{From: f.Format, To: format, File: out, Problems: []gen.FileProblem{}}, nil
 }
 
-// ToPdf converts one file to PDF.
 func (p *Pool) ToPdf(ctx context.Context, s Source, pdfA gen.PdfRequestPdfA, l Limits) (Converted, error) {
 	f, problem := Sniff(s.Data, l)
 	if problem != "" {
 		return fail(f, problem), nil
 	}
-	version, ok := pdfVersion[pdfA]
+	version, ok := pdfVersion(pdfA)
 	if !ok {
 		return Converted{}, errors.New("unknown pdf_a value " + string(pdfA))
 	}
 	// LibreOffice 26.2's PDF export filter data: PageRange stops the export one page past the limit, so a document
 	// over it is found without laying out more.
-	out, err := p.convert(ctx, call{data: s.Data, convertTo: "pdf", importFilter: f.Filter, password: s.Password,
-		filterOptions: []string{"SelectPdfVersion=" + version, "PageRange=1-" + strconv.Itoa(l.Pages+1)}},
-		l.duration())
-	if c, done, err := outcome(f, err); done {
-		return c, err
+	c := call{
+		data: s.Data, convertTo: "pdf", importFilter: f.Filter, password: s.Password,
+		filterOptions: []string{"SelectPdfVersion=" + version, "PageRange=1-" + strconv.Itoa(l.Pages+1)},
+	}
+	out, err := p.convert(ctx, c, l.duration())
+	if r, done, err := outcome(f, err); done {
+		return r, err
 	}
 	pages := CountPages(out)
 	switch {
@@ -94,7 +105,8 @@ func (p *Pool) ToPdf(ctx context.Context, s Source, pdfA gen.PdfRequestPdfA, l L
 	return Converted{From: f.Format, File: out, Pages: pages, Problems: []gen.FileProblem{}}, nil
 }
 
-// outcome maps a failed conversion to the file's problem, or to the request's error; done is false on success.
+// outcome maps a failed conversion to the file's problem (contract/openapi.yaml, FileProblem), or to the request's
+// error; done is false on success.
 func outcome(f Found, err error) (Converted, bool, error) {
 	switch {
 	case err == nil:

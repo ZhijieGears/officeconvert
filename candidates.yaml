@@ -1,5 +1,74 @@
 # The record of launchpad gears/README.md section 2.3, in the fields of devkit's README (candidates.yaml).
 lang: go
 functions:
-  "旧 Office 格式（doc、xls、ppt）、WPS（wps、et、dps）、ODF、RTF 转成 docx、xlsx、pptx": []
-  "docx、xlsx、pptx 转 PDF": []
+  "旧 Office 格式（doc、xls、ppt）、WPS（wps、et、dps）、ODF、RTF 转成 docx、xlsx、pptx":
+  - part: 转 OOXML
+    status: 进行中
+    note: '先按内容认格式、查容器（OLE 复合文件、ZIP 包、单个 XML 的 ODF、RTF、裸的 BIFF），再交给 Office 转换的基础服务，文字处理的成 docx、表格的成 xlsx、演示的成 pptx；转出的文件由 office Gear 读回，和 Apache POI 对输入的读取（tests/sources/poi.json）或生成器写进去的文字比。WPS 的 wps、et、dps 是 Word、Excel、PowerPoint 97–2003 的二进制格式换了扩展名（README 的“WPS 自己的格式”），与 doc、xls、ppt 同一条路。计时比的是同一个引擎的两种跑法：常驻的 unoserver（自己写的经它）与每个文件起一次 soffice；bench 只取不带密码、能转成功的用例（soffice 的命令行不收密码）'
+    refs:
+    - {title: '[MS-CFB] Compound File Binary File Format', url: 'https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/'}
+    - {title: '[MS-DOC] Word (.doc) Binary File Format', url: 'https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-doc/'}
+    - {title: '[MS-XLS] Excel Binary File Format (.xls)', url: 'https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/'}
+    - {title: '[MS-PPT] PowerPoint (.ppt) Binary File Format', url: 'https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ppt/'}
+    - {title: '[MS-OFFCRYPTO] Office Document Cryptography Structure', url: 'https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-offcrypto/'}
+    - {title: OpenDocument 1.3（OASIS）, url: 'https://docs.oasis-open.org/office/OpenDocument/v1.3/'}
+    - {title: ECMA-376 Office Open XML, url: 'https://ecma-international.org/publications-and-standards/standards/ecma-376/'}
+    - {title: RTF 1.9.1 Specification（Microsoft，2008）}
+    - {title: 'kb知识库 16.04.02.18 LibreOffice 转换：每份启动一次还是常驻'}
+    search:
+      standard: [Microsoft Office]
+      complete: [soffice]
+      used: [soffice, unoserver, JODConverter]
+      best: {go: [excelize], rust: [calamine], c_cpp: [soffice], python: [unoserver], java: [JODConverter, Apache POI], javascript: [SheetJS]}
+      new: [ZetaOffice]
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, cases: 12/12, uses: ['unoserver v3.7（MIT）', 'LibreOffice 26.2.6.3（MPL-2.0）'], note: '经两个常驻的 unoserver 实例转换；Gear 自己做认格式、查容器、限额、选导入过滤器、超时、崩溃后的恢复与错误归类'}
+    - {name: soffice, project: 'https://www.libreoffice.org', version: 26.2.6.3, lang: c_cpp, license: MPL-2.0, roles: [measured], cases: 12/12, fit: {extras: 'LibreOffice 能读的别的格式（WordPerfect、Works、Lotus 等）', released: '2026-09-28', commits: 1000, license_use: project, deploy: '每个文件起一次 soffice --headless --convert-to（约 0.2 s 的启动，kb知识库 16.04.02.18），要装 LibreOffice（约 500 MB）在 Gear 所在的机器上；命令行不收密码，加密的文件转不了', vulns: none}, note: 自己写的用的是同一个引擎，比的是每个文件起一次与常驻两种跑法}
+    - {name: unoserver, project: 'https://github.com/unoconv/unoserver', version: '3.7', lang: python, license: MIT, fit: {extras: 比较两个文档（compare）, released: '2026-06-10', commits: 11, license_use: project, deploy: '单独的服务：带 LibreOffice uno 模块的系统 Python 加一个常驻的 LibreOffice，XML-RPC 收发文件；Ubuntu 没有它的包，装在带系统包的虚拟环境里', vulns: none}, why: '它是自己写的那一行的转换服务（基础服务的产品，README 的“基础服务”），读数就是自己写的那一行，不另计时'}
+    - {name: Apache POI, project: 'https://github.com/apache/poi', version: 6.0.1, lang: java, license: Apache-2.0, roles: [reference], fit: {extras: 读写 OOXML，按单元格建工作簿, released: '2026-12-13', commits: 875, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: '读得了 doc、xls、ppt，却没有把它们写成 docx、pptx 的转换（HWPF 与 XWPF、HSLF 与 XSLF 是两套模型），xls 转 xlsx 也只能逐个单元格搬、样式要自己映射；缺核心功能。它对输入的读取是读回比较的参照（tests/sources/poi.json）'}
+    - {name: JODConverter, project: 'https://github.com/jodconverter/jodconverter', version: 5.1.1, lang: java, license: Apache-2.0, fit: {extras: 'Spring Boot 的 REST 示例服务，管一组 LibreOffice 进程', released: '2026-10-15', commits: 188, license_use: project, deploy: '单独的 JVM 服务加 LibreOffice', vulns: none}, why: '同源：经 UNO 驱动同一个 LibreOffice，转换的读数取决于同一段加载与保存；多出一个 JVM 服务，部署成本明显不相称'}
+    - {name: Gotenberg, project: 'https://github.com/gotenberg/gotenberg', version: 9.16.0, lang: go, license: MIT, fit: {extras: 'Chromium 转 PDF、PDF 合并与拆分', released: '2026-12-17', commits: 698, license_use: project, deploy: '单独的服务（官方只发容器镜像），LibreOffice 经它的 lok 程序（LibreOfficeKit）驱动', vulns: none}, why: 'LibreOffice 的路由只出 PDF（pkg/modules/libreoffice/routes.go 只写 .pdf），转不了 docx、xlsx、pptx；缺核心功能'}
+    - {name: Collabora Online, project: 'https://github.com/CollaboraOnline/online', version: 25.04.7, lang: c_cpp, license: MPL-2.0, fit: {extras: 在线协同编辑；convert-to 接口转任何 LibreOffice 能写的格式, released: '2025-12-05', commits: 1000, license_use: project, deploy: '单独的大型服务（coolwsd 加 Collabora 自己构建的 LibreOffice 内核）；免费的 CODE 版是开发版，生产用的构建要订阅', vulns: none}, why: '同源（LibreOffice 的分支）；为一个转换接口部署整套在线编辑服务，部署成本明显不相称，生产构建还要订阅'}
+    - {name: ONLYOFFICE DocumentServer, project: 'https://github.com/ONLYOFFICE/DocumentServer', version: 10.0.0, lang: c_cpp, license: AGPL-3.0, fit: {extras: 自己的格式引擎 x2t，doc、xls、ppt 的导入与 OOXML 原生, released: '2026-10-12', commits: 23, license_use: none, deploy: 单独的大型服务, vulns: none}, out: license, why: 'AGPL-3.0，不能放进项目'}
+    - {name: Aspose, project: 'https://products.aspose.com/total/', version: 26.12.0, lang: java, license: 商业许可, fit: {extras: 'Words、Cells、Slides 三套库，格式覆盖最全', released: '2026-12-18', commits: none, license_use: none, deploy: '进程内的 .NET、Java 或 Python 库', vulns: none}, out: license, why: 商业许可，不能放进项目}
+    - {name: Microsoft Office, project: 'https://www.microsoft.com/microsoft-365', version: none, lang: c_cpp, license: 商业许可, fit: {extras: 格式规范的作者，保真度的标准, released: none, commits: none, license_use: none, deploy: 'Windows 上的桌面程序，服务端自动化不受支持', vulns: none}, out: license, why: 商业软件，只在 Windows 上，不能放进项目}
+    - {name: pandoc, project: 'https://github.com/jgm/pandoc', version: '3.15', lang: haskell, license: GPL-2.0-or-later, fit: {extras: 几十种标记语言互转, released: '2026-12-17', commits: 1000, license_use: none, deploy: 命令行程序, vulns: none}, out: license, why: 'GPL，不能放进项目；也只转文字处理（读 ODT、RTF 不读 doc），版式只留结构'}
+    - {name: unoconv, project: 'https://github.com/unoconv/unoconv', version: 0.8.2, lang: python, license: GPL-2.0, fit: {extras: none, released: '2017-12-07', commits: 0, license_use: none, deploy: 每次起 LibreOffice 的命令行, vulns: none}, out: license, why: 'GPL，作者已停止维护并让用户改用 unoserver'}
+    - {name: Calligra, project: 'https://invent.kde.org/office/calligra', version: 26.12.0, lang: c_cpp, license: GPL-2.0-or-later, fit: {extras: none, released: '2026-12-10', commits: none, license_use: none, deploy: 'calligraconverter 命令行，要 KDE 的运行库', vulns: none}, out: license, why: 'calligraconverter 是 GPL；写 OOXML 只是部分支持'}
+    - {name: excelize, project: 'https://github.com/qax-os/excelize', version: 2.11.1, lang: go, license: BSD-3-Clause, fit: {extras: 写 xlsx 的全部样式与图表, released: '2026-11-02', commits: 158, license_use: project, deploy: 进程内，纯 Go, vulns: none}, why: '只写 xlsx，不读 xls、doc、ppt、ODF、RTF；配上读 xls 的 extrame/xls（只读值）也丢样式与公式，缺核心功能'}
+    - {name: calamine, project: 'https://github.com/tafia/calamine', version: 0.40.0, lang: rust, license: MIT, fit: {extras: 读 xlsb, released: '2026-12-07', commits: 165, license_use: project, deploy: 'Rust 原生；进 Go 要 WASM 或 cgo', vulns: none}, why: '只读 xls、ods 的单元格的值，不写 OOXML、没有样式；缺核心功能'}
+    - {name: SheetJS, project: 'https://git.sheetjs.com/sheetjs/sheetjs', version: 0.18.5, lang: javascript, license: Apache-2.0, fit: {extras: 读写几十种表格格式, released: '2022-03-24', commits: 0, license_use: project, deploy: 'Node.js 服务', vulns: 'GHSA-4r6h-8v6p-xvw6、GHSA-5pgg-2g8v-p4x9（npm 上的 0.18.5）'}, out: vulns, why: 'npm 上的版本有未修的漏洞（新版本只在作者自己的 CDN 上）；社区版写出时丢样式，又只有表格'}
+    - {name: ZetaOffice, project: 'https://github.com/allotropia/zetajs', version: 1.2.0, lang: c_cpp, license: MPL-2.0, fit: {extras: 在浏览器里跑的 LibreOffice, released: '2025-06-11', commits: 3, license_use: project, deploy: 'Emscripten 编出的 WebAssembly 加 JavaScript 胶水，要浏览器或 Node 的线程，wazero 跑不了', vulns: none}, why: '同源（LibreOffice 编成 WebAssembly），只在浏览器式的运行时里跑，部署方式不适配'}
+  "docx、xlsx、pptx 转 PDF":
+  - part: 转 PDF
+    status: 进行中
+    note: '查容器后交给 Office 转换的基础服务导出 PDF（可选 PDF/A-1b、-2b、-3b），页数上限经导出的 PageRange 截住；转出的 PDF 的文字由 pdftotext 读出，和 office Gear 对输入的读取、生成器写进去的文字比，页数和 Word 写在文件里的页数比，字体由 pdf Gear 列出、按文字查。自己写的另收 toOoxml 的全部旧格式（功能目录之外的多出的部分）；bench 只取不带密码、能转成功的 OOXML 用例'
+    refs:
+    - {title: ISO 32000-1:2008 PDF, url: 'https://www.iso.org/standard/51502.html'}
+    - {title: 'ISO 19005 PDF/A（-1、-2、-3）', url: 'https://www.pdfa.org/resource/iso-19005-pdfa/'}
+    - {title: ECMA-376 Office Open XML, url: 'https://ecma-international.org/publications-and-standards/standards/ecma-376/'}
+    - {title: '[MS-OFFCRYPTO] Office Document Cryptography Structure', url: 'https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-offcrypto/'}
+    search:
+      standard: [Microsoft Office]
+      complete: [soffice]
+      used: [soffice, Gotenberg, docx4j]
+      best: {go: [unioffice], rust: [office2pdf], c_cpp: [soffice], python: [unoserver], java: [JODConverter, docx4j], javascript: [docx-preview]}
+      new: [office2pdf, rdocx, ZetaOffice]
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, cases: 5/5, uses: ['unoserver v3.7（MIT）', 'LibreOffice 26.2.6.3（MPL-2.0）'], note: '经两个常驻的 unoserver 实例导出；用例 5/5 是 bench 取的 OOXML 用例，Gear 的全部 PDF 用例在根目录的测试里过'}
+    - {name: soffice, project: 'https://www.libreoffice.org', version: 26.2.6.3, lang: c_cpp, license: MPL-2.0, roles: [measured, reference], cases: 5/5, fit: {extras: 'LibreOffice 能读的别的格式', released: '2026-09-28', commits: 1000, license_use: project, deploy: '每个文件起一次 soffice --headless --convert-to pdf，要装 LibreOffice 在 Gear 所在的机器上；命令行不收密码', vulns: none}, note: '没有外部页数的两份 xlsx，页数取它的结果（tests/sources/soffice.json）'}
+    - {name: office2pdf, project: 'https://github.com/developer0hye/office2pdf', version: 0.12.1, lang: rust, license: Apache-2.0, roles: [measured], cases: 5/5, fit: {extras: 'PDF/A 的 a/u/4 各级，按工作表与幻灯片范围导出', released: '2026-12-18', commits: 1000, license_use: project, deploy: 'Rust 原生，经 Typst 排版；带 wasm 特性可编成 WebAssembly（进 Go 要 wazero），不要基础服务', vulns: none}, note: '纯 Rust，2026 年的新实现；用例里的 OOXML 文件页数与文字都对（图表标题也画了，LibreOffice 26.2.6 的 PDF 里没有它的文字）；不收加密的 OOXML，不收 doc、ODF、RTF'}
+    - {name: unoserver, project: 'https://github.com/unoconv/unoserver', version: '3.7', lang: python, license: MIT, fit: {extras: 比较两个文档（compare）, released: '2026-06-10', commits: 11, license_use: project, deploy: '单独的服务：带 LibreOffice uno 模块的系统 Python 加一个常驻的 LibreOffice', vulns: none}, why: '它是自己写的那一行的转换服务，读数就是自己写的那一行，不另计时'}
+    - {name: Gotenberg, project: 'https://github.com/gotenberg/gotenberg', version: 9.16.0, lang: go, license: MIT, fit: {extras: 'Chromium 转 PDF、PDF 合并、拆分与加密', released: '2026-12-17', commits: 698, license_use: project, deploy: '单独的服务（官方只发容器镜像）；本机跑要从源码构建 gotenberg-libreoffice，再装它的 lok（LibreOfficeKit 的驱动程序，为 Debian 13 的 LibreOffice 头文件构建）', vulns: none}, why: '同源（驱动同一个 LibreOffice 导出 PDF）；它只出 PDF，部署为了 OOXML 还得另跑一份 LibreOffice 的服务，一套部署两份 Office 转换，部署成本明显不相称'}
+    - {name: JODConverter, project: 'https://github.com/jodconverter/jodconverter', version: 5.1.1, lang: java, license: Apache-2.0, fit: {extras: 'REST 示例服务，管一组 LibreOffice 进程', released: '2026-10-15', commits: 188, license_use: project, deploy: '单独的 JVM 服务加 LibreOffice', vulns: none}, why: '同源：经 UNO 驱动同一个 LibreOffice；多一个 JVM 服务，部署成本明显不相称'}
+    - {name: Collabora Online, project: 'https://github.com/CollaboraOnline/online', version: 25.04.7, lang: c_cpp, license: MPL-2.0, fit: {extras: 在线协同编辑, released: '2025-12-05', commits: 1000, license_use: project, deploy: '单独的大型服务（coolwsd 加 Collabora 自己的 LibreOffice 内核）；生产构建要订阅', vulns: none}, why: '同源（LibreOffice 的分支）；为导出 PDF 部署整套在线编辑服务，部署成本明显不相称'}
+    - {name: ONLYOFFICE DocumentServer, project: 'https://github.com/ONLYOFFICE/DocumentServer', version: 10.0.0, lang: c_cpp, license: AGPL-3.0, fit: {extras: 自己的排版引擎, released: '2026-10-12', commits: 23, license_use: none, deploy: 单独的大型服务, vulns: none}, out: license, why: 'AGPL-3.0，不能放进项目'}
+    - {name: Aspose, project: 'https://products.aspose.com/total/', version: 26.12.0, lang: java, license: 商业许可, fit: {extras: 保真度高的三种格式转 PDF, released: '2026-12-18', commits: none, license_use: none, deploy: '进程内的 .NET、Java 或 Python 库', vulns: none}, out: license, why: 商业许可，不能放进项目}
+    - {name: Microsoft Office, project: 'https://www.microsoft.com/microsoft-365', version: none, lang: c_cpp, license: 商业许可, fit: {extras: 版式的标准, released: none, commits: none, license_use: none, deploy: 'Windows 上的桌面程序', vulns: none}, out: license, why: 商业软件，只在 Windows 上，不能放进项目}
+    - {name: unioffice, project: 'https://github.com/unidoc/unioffice', version: 2.16.0, lang: go, license: 商业许可（要付费的 license key）, fit: {extras: 读写三种格式, released: '2026-12-09', commits: 18, license_use: none, deploy: 进程内，纯 Go, vulns: none}, out: license, why: 商业许可，没有 license key 不能用}
+    - {name: docx4j, project: 'https://github.com/plutext/docx4j', version: 17.3.9, lang: java, license: Apache-2.0, fit: {extras: docx 转 HTML, released: '2026-12-17', commits: 1000, license_use: project, deploy: '单独的 JVM 服务（PDF 经 XSL-FO 与 Apache FOP）', vulns: none}, why: '只转 docx，不转 xlsx、pptx；经 XSL-FO 的版式与 Word 差得远；要 JVM 服务。缺核心功能'}
+    - {name: rdocx, project: 'https://github.com/tensorbee/rdocx', version: 0.18.0, lang: rust, license: MIT OR Apache-2.0, fit: {extras: 读写与排版 docx, released: '2026-12-16', commits: 1000, license_use: project, deploy: 'Rust 原生', vulns: none}, why: '只转 docx（oxml-pdf），不转 xlsx、pptx；缺核心功能。同一类的纯 Rust 实现里 office2pdf 三种都转，已经测'}
+    - {name: docx-preview, project: 'https://github.com/VolodymyrBaydalka/docxjs', version: 0.4.1, lang: javascript, license: Apache-2.0, fit: {extras: none, released: '2026-07-07', commits: 16, license_use: project, deploy: '在浏览器里把 docx 画成 HTML，出 PDF 还要无头浏览器打印', vulns: none}, why: '只有 docx，没有分页的版式；要浏览器，缺核心功能'}
+    - {name: ZetaOffice, project: 'https://github.com/allotropia/zetajs', version: 1.2.0, lang: c_cpp, license: MPL-2.0, fit: {extras: 在浏览器里跑的 LibreOffice, released: '2025-06-11', commits: 3, license_use: project, deploy: 'Emscripten 编出的 WebAssembly，要浏览器式的运行时，wazero 跑不了', vulns: none}, why: '同源（LibreOffice），部署方式不适配'}

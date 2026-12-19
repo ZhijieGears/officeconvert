@@ -7,9 +7,17 @@ import (
 	"testing"
 
 	"github.com/ZhijieGears/devkit/go/bench"
+
+	"github.com/ZhijieGears/officeconvert/bench/adapt/convsvc"
 )
 
 var root = filepath.Join("..", "..")
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	convsvc.Stop()
+	os.Exit(code)
+}
 
 func TestCorrectness(t *testing.T) {
 	for _, p := range Parts {

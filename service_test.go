@@ -13,7 +13,7 @@ import (
 )
 
 // converter is the Office-conversion base service every test converts with: two unoserver instances, as a
-// deployment runs them (README.md, 基础服务), ending LibreOffice after 60 s of one conversion.
+// deployment runs them (./README.md, 基础服务), ending LibreOffice after 60 s of one conversion.
 var converter *unoserver.Service
 
 func TestMain(m *testing.M) {
@@ -31,7 +31,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// withConverter adds the test converter's addresses and the given limits to a config.
 func withConverter(c gearkit.Config, limits ...string) gearkit.Config {
 	raw := map[string]any{"converter": map[string]any{"addresses": converter.Addresses}}
 	if len(limits) > 0 {

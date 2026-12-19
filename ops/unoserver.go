@@ -13,21 +13,21 @@ import (
 	"strings"
 )
 
-// The ways a call to one converter address ends, besides success and the caller's context.
+// The ways a call to one converter address ends, besides success and the caller's context (./README.md, 基础服务):
+// errDown, nothing was sent (the address refused the connection or cannot be reached); errGone, the request was sent
+// and the converter stopped before it answered.
 var (
-	// errDown: nothing was sent; the address refused the connection or cannot be reached.
 	errDown = errors.New("converter address down")
-	// errGone: the request was sent and the connection broke before an answer; the converter stopped.
 	errGone = errors.New("converter stopped during the call")
-	// errOverTime: unoserver 3.7's --conversion-timeout fired; it ends LibreOffice and exits.
+	// errOverTime: unoserver v3.7's --conversion-timeout fired; it ends LibreOffice and exits.
 	errOverTime = errors.New("converter conversion timeout")
 )
 
 // errFault is a fault the converter answered with: it could not open or convert the file, unless LibreOffice died
-// during the call (see unoAlive).
+// during the call (./README.md, 基础服务).
 type errFault struct{ text string }
 
-// bridged: unoserver 3.7 could not relay LibreOffice's exception and answered the UNO bridge's RuntimeException in
+// bridged: unoserver v3.7 could not relay LibreOffice's exception and answered the UNO bridge's RuntimeException in
 // its place. It does so both when LibreOffice refuses a file (a wrong password: IllegalArgumentException "type
 // detection aborted") and when LibreOffice dies during the call (seen with LibreOffice 26.2.6 killed by SIGKILL),
 // so only asking LibreOffice tells the two apart.
@@ -37,7 +37,7 @@ func (e errFault) bridged() bool {
 
 func (e errFault) Error() string { return "converter fault: " + e.text }
 
-// call is one conversion as unoserver 3.7's XML-RPC method convert takes it (its server.py): the file's bytes
+// call is one conversion as unoserver v3.7's XML-RPC method convert takes it (its server.py): the file's bytes
 // (indata), the output's extension (convert_to), the export filter, its filter data as Name=Value strings, no index
 // update (the document as stored), the import filter and the password.
 type call struct {
@@ -96,9 +96,9 @@ func post(ctx context.Context, client *http.Client, url string, body []byte) ([]
 			return nil, ctx.Err()
 		}
 		if op, ok := errors.AsType[*net.OpError](err); ok && op.Op == "dial" {
-			return nil, fmt.Errorf("%w: %v", errDown, err)
+			return nil, fmt.Errorf("%w: %w", errDown, err)
 		}
-		return nil, fmt.Errorf("%w: %v", errGone, err)
+		return nil, fmt.Errorf("%w: %w", errGone, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
@@ -126,7 +126,7 @@ func readResponse(r io.Reader) ([]byte, error) {
 		} `xml:"fault"`
 	}
 	if err := xml.NewDecoder(r).Decode(&resp); err != nil {
-		return nil, fmt.Errorf("%w: %v", errGone, err)
+		return nil, fmt.Errorf("%w: %w", errGone, err)
 	}
 	if resp.Fault != nil {
 		text := ""
@@ -135,7 +135,7 @@ func readResponse(r io.Reader) ([]byte, error) {
 				text = m.String
 			}
 		}
-		// unoserver 3.7's server.py re-raises concurrent.futures' TimeoutError when its conversion timeout ends
+		// unoserver v3.7's server.py re-raises concurrent.futures' TimeoutError when its conversion timeout ends
 		// LibreOffice; Python 3.11 made it the built-in TimeoutError.
 		if strings.Contains(text, "TimeoutError") {
 			return nil, errOverTime
@@ -143,7 +143,8 @@ func readResponse(r io.Reader) ([]byte, error) {
 		return nil, errFault{text}
 	}
 	if resp.Param.Base64 == nil {
-		// system.listMethods answers an array, info a struct: calls that ask whether the address is free or alive.
+		// unoserver v3.7's system.listMethods answers an array, its info a struct: calls that ask whether the address is
+		// free or alive.
 		if resp.Param.Array != nil || resp.Param.Struct != nil {
 			return nil, nil
 		}
@@ -152,7 +153,7 @@ func readResponse(r io.Reader) ([]byte, error) {
 	return base64.StdEncoding.DecodeString(strings.Join(strings.Fields(*resp.Param.Base64), ""))
 }
 
-// ping calls system.listMethods, which unoserver 3.7 registers with register_introspection_functions: its
+// ping calls system.listMethods, which unoserver v3.7 registers with register_introspection_functions: its
 // single-threaded XML-RPC server answers once the conversion before it is over.
 func ping(ctx context.Context, client *http.Client, url string) error {
 	_, err := post(ctx, client, url,
@@ -160,7 +161,7 @@ func ping(ctx context.Context, client *http.Client, url string) error {
 	return err
 }
 
-// unoAlive calls unoserver 3.7's info, which reads LibreOffice's version through UNO: it answers only while
+// unoAlive calls unoserver v3.7's info, which reads LibreOffice's version through UNO: it answers only while
 // LibreOffice runs.
 func unoAlive(ctx context.Context, client *http.Client, url string) bool {
 	_, err := post(ctx, client, url,

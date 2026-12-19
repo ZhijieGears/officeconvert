@@ -6,7 +6,7 @@ replace github.com/ZhijieGears/officeconvert => ../
 
 require (
 	github.com/ZhijieGears/devkit/go v0.17.0
-	github.com/ZhijieGears/gearkit/go v0.7.0
+	github.com/ZhijieGears/gearkit/go v0.10.0
 	github.com/ZhijieGears/officeconvert v0.0.0
 )
 
@@ -36,5 +36,5 @@ require (
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )

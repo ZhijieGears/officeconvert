@@ -40,7 +40,8 @@ var Formats = []gen.Format{
 	FormatDoc, FormatXls, FormatPpt, FormatOdt, FormatOds, FormatOdp, FormatRtf, FormatDocx, FormatXlsx, FormatPptx,
 }
 
-// Kind is what a document is to the converter: it decides the Office Open XML format it becomes.
+// Kind is what a document is to the converter: it decides the Office Open XML format it becomes (contract/openapi.yaml,
+// toOoxml).
 type Kind int
 
 const (

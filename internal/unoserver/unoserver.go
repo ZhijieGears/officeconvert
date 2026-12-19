@@ -1,5 +1,5 @@
 // Package unoserver runs the Office-conversion base service for tests and benchmarks the way a deployment runs it
-// (README.md, "基础服务"): unoserver instances, each with its own LibreOffice profile seeded with service.Profile, each
+// (./README.md, "基础服务"): unoserver instances, each with its own LibreOffice profile seeded with service.Profile, each
 // started again when it exits.
 package unoserver
 
@@ -22,20 +22,18 @@ import (
 	"github.com/ZhijieGears/officeconvert/service"
 )
 
-// Executable is the unoserver to run: $OFFICECONVERT_UNOSERVER, or unoserver on the PATH.
 func Executable() (string, error) {
 	if p := os.Getenv("OFFICECONVERT_UNOSERVER"); p != "" {
 		return p, nil
 	}
 	p, err := exec.LookPath("unoserver")
 	if err != nil {
-		return "", errors.New("the Office-conversion base service is needed: install unoserver 3.7 with a Python that has " +
-			"LibreOffice's uno module (README.md, 基础服务) and put it on the PATH, or set OFFICECONVERT_UNOSERVER")
+		return "", errors.New("the Office-conversion base service is needed: install unoserver v3.7 with a Python that has " +
+			"LibreOffice's uno module (./README.md, 基础服务) and put it on the PATH, or set OFFICECONVERT_UNOSERVER")
 	}
 	return p, nil
 }
 
-// Service is a set of running instances.
 type Service struct {
 	Addresses []string
 	instances []*instance
@@ -51,7 +49,7 @@ type instance struct {
 }
 
 // Start runs n instances under dir (on disk: profiles and the files being converted live there), each ending
-// LibreOffice after timeout seconds of one conversion (unoserver's --conversion-timeout), and waits until all
+// LibreOffice after timeout seconds of one conversion (unoserver v3.7's --conversion-timeout), and waits until all
 // answer.
 func Start(n int, dir string, timeout int) (*Service, error) {
 	exe, err := Executable()
@@ -62,10 +60,14 @@ func Start(n int, dir string, timeout int) (*Service, error) {
 	for i := range n {
 		in := &instance{dir: filepath.Join(dir, "unoserver-"+strconv.Itoa(i))}
 		profile := filepath.Join(in.dir, "profile", "user")
-		if err := os.MkdirAll(profile, 0o700); err == nil {
+		err = os.MkdirAll(profile, 0o700)
+		if err == nil {
 			err = os.MkdirAll(filepath.Join(in.dir, "tmp"), 0o700)
 		}
-		if err := os.WriteFile(filepath.Join(profile, "registrymodifications.xcu"), service.Profile, 0o600); err != nil {
+		if err == nil {
+			err = os.WriteFile(filepath.Join(profile, "registrymodifications.xcu"), service.Profile, 0o600)
+		}
+		if err != nil {
 			s.Stop()
 			return nil, err
 		}
@@ -76,9 +78,11 @@ func Start(n int, dir string, timeout int) (*Service, error) {
 			s.Stop()
 			return nil, err
 		}
-		in.args = []string{exe, "--interface", "127.0.0.1", "--port", in.port, "--uno-port", in.unoPort,
+		in.args = []string{
+			exe, "--interface", "127.0.0.1", "--port", in.port, "--uno-port", in.unoPort,
 			"--user-installation", filepath.Join(in.dir, "profile"), "--temp-dir", filepath.Join(in.dir, "tmp"),
-			"--conversion-timeout", strconv.Itoa(timeout), "--libreoffice-pid-file", filepath.Join(in.dir, "office.pid")}
+			"--conversion-timeout", strconv.Itoa(timeout), "--libreoffice-pid-file", filepath.Join(in.dir, "office.pid"),
+		}
 		if err := in.start(); err != nil {
 			s.Stop()
 			return nil, err
@@ -101,13 +105,17 @@ func freePort() (string, error) {
 		return "", err
 	}
 	defer func() { _ = l.Close() }()
-	return strconv.Itoa(l.Addr().(*net.TCPAddr).Port), nil
+	a, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		return "", errors.New("not a TCP address")
+	}
+	return strconv.Itoa(a.Port), nil
 }
 
 // start runs unoserver in its own process group, so Stop ends LibreOffice with it, and starts it again whenever it
-// exits until Stop, as systemd's Restart=always does in a deployment.
+// exits until Stop, as the deployment's supervisor does (./README.md, 基础服务).
 func (in *instance) start() error {
-	cmd := exec.Command(in.args[0], in.args[1:]...)
+	cmd := exec.Command(in.args[0], in.args[1:]...) //nolint:gosec // the unoserver of OFFICECONVERT_UNOSERVER or the PATH
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	log, err := os.OpenFile(filepath.Join(in.dir, "unoserver.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -125,7 +133,6 @@ func (in *instance) start() error {
 	go func() {
 		_ = cmd.Wait()
 		_ = log.Close()
-		// Whatever unoserver left of its group (a LibreOffice it did not end) goes with it.
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		in.mu.Lock()
 		stopping := in.stopping
@@ -138,7 +145,6 @@ func (in *instance) start() error {
 	return nil
 }
 
-// Wait waits until instance i answers.
 func (s *Service) Wait(i int, limit time.Duration) error {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
@@ -160,10 +166,10 @@ func (s *Service) Wait(i int, limit time.Duration) error {
 	}
 }
 
-// Office is the process id of instance i's LibreOffice (soffice.bin), a child of the process unoserver writes to
-// its --libreoffice-pid-file.
+// Office is the process id of instance i's LibreOffice (soffice.bin), a child of the process unoserver v3.7 writes
+// to its --libreoffice-pid-file.
 func (s *Service) Office(i int) (int, error) {
-	// unoserver 3.7 writes the file once its start-up pauses are over, a few seconds after it answers.
+	// unoserver v3.7 writes the file once its start-up pauses are over, a few seconds after it answers.
 	var b []byte
 	var err error
 	for range 100 {
@@ -184,11 +190,11 @@ func (s *Service) Office(i int) (int, error) {
 		if strings.TrimSpace(string(comm)) == "soffice.bin" {
 			return pid, nil
 		}
-		// proc(5): /proc/PID/task/TID/children lists the children of each thread.
+		// https://man7.org/linux/man-pages/man5/proc_pid_task.5.html: task/TID/children lists each thread's children.
 		kids, _ := filepath.Glob(fmt.Sprintf("/proc/%d/task/*/children", pid))
 		next := 0
 		for _, k := range kids {
-			b, _ := os.ReadFile(k)
+			b, _ := os.ReadFile(k) //nolint:gosec // a path under /proc
 			if f := strings.Fields(string(b)); len(f) > 0 {
 				next, _ = strconv.Atoi(f[0])
 			}
@@ -201,7 +207,6 @@ func (s *Service) Office(i int) (int, error) {
 	return 0, errors.New("no soffice.bin under the pid unoserver wrote")
 }
 
-// Stop ends every instance and its LibreOffice.
 func (s *Service) Stop() {
 	for _, in := range s.instances {
 		in.mu.Lock()

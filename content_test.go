@@ -54,7 +54,6 @@ func testGear(t *testing.T, limits ...string) *Gear {
 	return g
 }
 
-// strs collects the strings of a value marshalled as JSON: every one, or those under the given keys.
 func strs(t *testing.T, v any, keys ...string) string {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -88,7 +87,6 @@ func strs(t *testing.T, v any, keys ...string) string {
 	return strings.Join(out, "\n")
 }
 
-// squeeze drops white space, control characters and the bidirectional marks, which readers differ on.
 func squeeze(s string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsSpace(r) || unicode.IsControl(r) || r == '\u200f' || r == '\u200e' {
@@ -100,7 +98,8 @@ func squeeze(s string) string {
 
 // contains: a PDF's text of a right-to-left script may come in visual order, so a reversed snippet counts, word by
 // word in a line mixing directions; in a script shaped into ligatures and reordered glyphs (Arabic, Devanagari,
-// Thai) a glyph's Unicode comes back in drawing order, so there each of the snippet's characters must be in the text.
+// Thai) a glyph's Unicode comes back in drawing order, so there each of the snippet's characters must be in the text
+// (as poppler-utils 26.01 reads LibreOffice 26.2.6's PDFs).
 func contains(text, snippet string) bool {
 	text = squeeze(text)
 	in := func(s string) bool {
@@ -128,9 +127,9 @@ func contains(text, snippet string) bool {
 }
 
 type texts struct {
-	poi       map[string][]string // by tests/files name
-	generated map[string][]string // by case note
-	files     map[string]string   // base64 of each file of tests/files → its name
+	poi       map[string][]string
+	generated map[string][]string
+	files     map[string]string
 }
 
 func expectedTexts(t *testing.T) texts {
@@ -178,11 +177,13 @@ func (x texts) of(c map[string]any) []string {
 	if s, ok := x.generated[c["note"].(string)]; ok {
 		return s
 	}
-	return x.poi[x.files[c["input"].(string)]]
+	in, _ := c["input"].(string)
+	return x.poi[x.files[in]]
 }
 
 func sourceOf(c map[string]any) gen.Source {
-	b, _ := base64.StdEncoding.DecodeString(c["input"].(string))
+	in, _ := c["input"].(string)
+	b, _ := base64.StdEncoding.DecodeString(in)
 	s := gen.Source{File: b}
 	if p, ok := c["password"].(string); ok {
 		s.Password = gen.NewOptString(p)
@@ -204,7 +205,7 @@ func readOOXML(t *testing.T, to gen.OoxmlResultTo, file []byte, keys ...string) 
 		res, err = g.ReadDocx(ctx, &officegen.ReadDocxRequest{Files: files})
 	case gen.OoxmlResultToXlsx:
 		res, err = g.ReadXlsx(ctx, &officegen.ReadXlsxRequest{Files: files})
-	default:
+	case gen.OoxmlResultToPptx:
 		res, err = g.ReadPptx(ctx, &officegen.ReadPptxRequest{Files: files})
 	}
 	if err != nil {
@@ -279,14 +280,15 @@ func TestPDFHoldsTheTexts(t *testing.T) {
 		src := sourceOf(c)
 		from, _ := c["from"].(string)
 		if len(snippets) == 0 && strings.HasSuffix(from, "x") {
-			// An Office Open XML input: its paragraphs, sheet names and cell values as the office Gear reads them.
+			// An Office Open XML input: its paragraphs, sheet names and cell values as the office Gear v0.2.2 reads them.
 			for _, line := range strings.Split(readOOXML(t, gen.OoxmlResultTo(from), src.File, "text", "value"), "\n") {
 				if len(squeeze(line)) >= 2 {
 					snippets = append(snippets, line)
 				}
 			}
 			if from == "pptx" {
-				// Text past a slide's edge is not printed: the first lines, at the slide's top, always are.
+				// Text past a slide's edge is not printed (with_japanese.pptx in LibreOffice 26.2.6): the first lines, at the
+				// slide's top, always are.
 				snippets = snippets[:min(len(snippets), 5)]
 			}
 		}
@@ -330,7 +332,7 @@ var fontFamilies = map[string][]string{
 }
 
 // Every script of the generated Word document is drawn with a font of its script that the deployment carries, not
-// with a fallback glyph.
+// with a fallback glyph (./README.md, 字体).
 func TestFontsDrawEveryScript(t *testing.T) {
 	var c map[string]any
 	for _, k := range cases(t, "to-pdf.json") {

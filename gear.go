@@ -101,8 +101,8 @@ func Handler(g *Gear) (http.Handler, error) {
 	)
 }
 
-// each converts the files of a batch at once, as many as the converter has free addresses; the first request error
-// ends the batch.
+// each converts the files of a batch at once, as many as the converter has free addresses, one result per file in
+// the same order; the first request error ends the batch (contract/openapi.yaml, info.description).
 func each(ctx context.Context, files gen.Sources, one func(context.Context, ops.Source) (ops.Converted, error)) ([]ops.Converted, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

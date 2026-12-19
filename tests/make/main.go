@@ -16,12 +16,12 @@ import (
 
 type m = map[string]any
 
-// A public file of tests/files: where it comes from (its licence is the licence of that repository, see files),
-// and what each operation gives for it.
+// A public file of tests/files: where it comes from (its licence is that of its repository, below), and what each
+// operation gives for it, without the file (./README.md, 测试).
 type public struct {
 	file, url, password string
-	ooxml               m // the expected result of toOoxml, without the file; nil when the file is not a toOoxml case
-	pdf                 m // the same for toPdf
+	ooxml               m
+	pdf                 m
 	note                string
 }
 
@@ -38,59 +38,103 @@ const (
 // (https://github.com/apache/poi/blob/trunk/LICENSE, https://github.com/apache/tika/blob/main/LICENSE.txt);
 // LibreOffice's under the Mozilla Public License 2.0 of its repository (https://github.com/LibreOffice/core/blob/master/COPYING.MPL).
 var files = []public{
-	{file: "SampleDoc.doc", url: poi + "document/SampleDoc.doc", note: "Word 2007 saving a Word 97–2003 document; its summary information says 2 pages",
-		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}}, pdf: m{"from": "doc", "pages": 2, "problems": []any{}}},
-	{file: "HeaderFooterUnicode.doc", url: poi + "document/HeaderFooterUnicode.doc", note: "Word document with Unicode text in the body, headers and footers; 2 pages",
-		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}}, pdf: m{"from": "doc", "pages": 2, "problems": []any{}}},
-	{file: "SimpleMacro.doc", url: poi + "document/SimpleMacro.doc", note: "Word document with a VBA macro project",
-		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}}},
-	{file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc", password: "password",
+	{
+		file: "SampleDoc.doc", url: poi + "document/SampleDoc.doc", note: "Word 2007 saving a Word 97–2003 document; its summary information says 2 pages",
+		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}}, pdf: m{"from": "doc", "pages": 2, "problems": []any{}},
+	},
+	{
+		file: "HeaderFooterUnicode.doc", url: poi + "document/HeaderFooterUnicode.doc", note: "Word document with Unicode text in the body, headers and footers; 2 pages",
+		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}}, pdf: m{"from": "doc", "pages": 2, "problems": []any{}},
+	},
+	{
+		file: "SimpleMacro.doc", url: poi + "document/SimpleMacro.doc", note: "Word document with a VBA macro project",
+		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}},
+	},
+	{
+		file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc", password: "password",
 		note:  "Word document encrypted with CryptoAPI RC4, opened with its password",
-		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}}},
-	{file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc",
+		ooxml: m{"from": "doc", "to": "docx", "problems": []any{}},
+	},
+	{
+		file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc",
 		note:  "Word document encrypted with CryptoAPI RC4, without its password",
-		ooxml: m{"from": "doc", "problems": []any{"encrypted"}}},
-	{file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc", password: "wrong",
+		ooxml: m{"from": "doc", "problems": []any{"encrypted"}},
+	},
+	{
+		file: "password_password_cryptoapi.doc", url: poi + "document/password_password_cryptoapi.doc", password: "wrong",
 		note:  "Word document encrypted with CryptoAPI RC4, with a wrong password",
-		ooxml: m{"from": "doc", "problems": []any{"encrypted"}}},
-	{file: "SampleSS.xls", url: poi + "spreadsheet/SampleSS.xls", note: "Excel 2007 saving an Excel 97–2003 workbook",
-		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}}},
-	{file: "chinese-provinces.xls", url: poi + "spreadsheet/chinese-provinces.xls", note: "Excel workbook with Chinese text",
-		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}}},
-	{file: "password.xls", url: poi + "spreadsheet/password.xls", password: "password", note: "Excel workbook encrypted with RC4, opened with its password",
-		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}}},
-	{file: "testWPSAttachment.xls", url: tika + "testWPSAttachment.xls", note: "WPS Spreadsheets (WPS Office 11) workbook with embedded files",
-		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}}},
-	{file: "basic_test_ppt_file.ppt", url: poi + "slideshow/basic_test_ppt_file.ppt", note: "PowerPoint 97–2003 presentation",
-		ooxml: m{"from": "ppt", "to": "pptx", "problems": []any{}}},
-	{file: "Password_Protected-hello.ppt", url: poi + "slideshow/Password_Protected-hello.ppt",
+		ooxml: m{"from": "doc", "problems": []any{"encrypted"}},
+	},
+	{
+		file: "SampleSS.xls", url: poi + "spreadsheet/SampleSS.xls", note: "Excel 2007 saving an Excel 97–2003 workbook",
+		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}},
+	},
+	{
+		file: "chinese-provinces.xls", url: poi + "spreadsheet/chinese-provinces.xls", note: "Excel workbook with Chinese text",
+		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}},
+	},
+	{
+		file: "password.xls", url: poi + "spreadsheet/password.xls", password: "password", note: "Excel workbook encrypted with RC4, opened with its password",
+		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}},
+	},
+	{
+		file: "testWPSAttachment.xls", url: tika + "testWPSAttachment.xls", note: "WPS Spreadsheets (WPS Office 11) workbook with embedded files",
+		ooxml: m{"from": "xls", "to": "xlsx", "problems": []any{}},
+	},
+	{
+		file: "basic_test_ppt_file.ppt", url: poi + "slideshow/basic_test_ppt_file.ppt", note: "PowerPoint 97–2003 presentation",
+		ooxml: m{"from": "ppt", "to": "pptx", "problems": []any{}},
+	},
+	{
+		file: "Password_Protected-hello.ppt", url: poi + "slideshow/Password_Protected-hello.ppt",
 		note:  "PowerPoint presentation encrypted with CryptoAPI, without its password",
-		ooxml: m{"from": "ppt", "problems": []any{"encrypted"}}},
-	{file: "lo-redline-1.doc", url: lo + "sw/qa/core/data/ww8/fail/redline-1.doc", note: "LibreOffice's fuzzing failure: a compound file whose DIFAT points past the file",
-		ooxml: m{"problems": []any{"malformed"}}},
-	{file: "lo-hang-2.doc", url: lo + "sw/qa/core/data/ww8/fail/hang-2.doc",
+		ooxml: m{"from": "ppt", "problems": []any{"encrypted"}},
+	},
+	{
+		file: "lo-redline-1.doc", url: lo + "sw/qa/core/data/ww8/fail/redline-1.doc", note: "LibreOffice's fuzzing failure: a compound file whose DIFAT points past the file",
+		ooxml: m{"problems": []any{"malformed"}},
+	},
+	{
+		file: "lo-hang-2.doc", url: lo + "sw/qa/core/data/ww8/fail/hang-2.doc",
 		note:  "LibreOffice's fuzzing failure that once hung its Word import: its 1Table stream declares 2147420703 bytes in a file of 10 KiB (olefile 0.47 reports it)",
-		ooxml: m{"problems": []any{"malformed"}}},
-	{file: "rtl.docx", url: poi + "document/rtl.docx", note: "Word document with right-to-left text; its app.xml says 1 page",
-		ooxml: m{"from": "docx", "problems": []any{"format"}}, pdf: m{"from": "docx", "pages": 1, "problems": []any{}}},
-	{file: "with_japanese.pptx", url: poi + "slideshow/with_japanese.pptx", note: "PowerPoint presentation with Japanese text; its app.xml says 1 slide",
-		pdf: m{"from": "pptx", "pages": 1, "problems": []any{}}},
-	{file: "unicodeSheetName.xlsx", url: poi + "spreadsheet/unicodeSheetName.xlsx", note: "Excel workbook with Unicode sheet names",
-		pdf: m{"from": "xlsx", "pages": "soffice", "problems": []any{}}},
-	{file: "chartTitle_withTitle.xlsx", url: poi + "spreadsheet/chartTitle_withTitle.xlsx", note: "Excel workbook with a titled chart",
-		pdf: m{"from": "xlsx", "pages": "soffice", "problems": []any{}}},
-	{file: "protected_agile.docx", url: poi + "poifs/protected_agile.docx",
+		ooxml: m{"problems": []any{"malformed"}},
+	},
+	{
+		file: "rtl.docx", url: poi + "document/rtl.docx", note: "Word document with right-to-left text; its app.xml says 1 page",
+		ooxml: m{"from": "docx", "problems": []any{"format"}}, pdf: m{"from": "docx", "pages": 1, "problems": []any{}},
+	},
+	{
+		file: "with_japanese.pptx", url: poi + "slideshow/with_japanese.pptx", note: "PowerPoint presentation with Japanese text; its app.xml says 1 slide",
+		pdf: m{"from": "pptx", "pages": 1, "problems": []any{}},
+	},
+	{
+		file: "unicodeSheetName.xlsx", url: poi + "spreadsheet/unicodeSheetName.xlsx", note: "Excel workbook with Unicode sheet names",
+		pdf: m{"from": "xlsx", "pages": "soffice", "problems": []any{}},
+	},
+	{
+		file: "chartTitle_withTitle.xlsx", url: poi + "spreadsheet/chartTitle_withTitle.xlsx", note: "Excel workbook with a titled chart",
+		pdf: m{"from": "xlsx", "pages": "soffice", "problems": []any{}},
+	},
+	{
+		file: "protected_agile.docx", url: poi + "poifs/protected_agile.docx",
 		note:  "Word document encrypted with ECMA-376 agile encryption under the default password VelvetSweatshop, which opens without one; the app.xml in it says 1 page",
-		ooxml: m{"problems": []any{"format"}}, pdf: m{"pages": 1, "problems": []any{}}},
-	{file: "encrypted-secret.docx", url: "reference", password: "secret",
+		ooxml: m{"problems": []any{"format"}}, pdf: m{"pages": 1, "problems": []any{}},
+	},
+	{
+		file: "encrypted-secret.docx", url: "reference", password: "secret",
 		note: "LibreOffice 26.2.6.3's agile encryption of the generated three-page ODF text document under the password secret",
-		pdf:  m{"pages": 3, "problems": []any{}}},
-	{file: "encrypted-secret.docx", url: "reference",
+		pdf:  m{"pages": 3, "problems": []any{}},
+	},
+	{
+		file: "encrypted-secret.docx", url: "reference",
 		note: "the same encrypted Word document without its password",
-		pdf:  m{"problems": []any{"encrypted"}}},
-	{file: "encrypted-secret.docx", url: "reference", password: "wrong",
+		pdf:  m{"problems": []any{"encrypted"}},
+	},
+	{
+		file: "encrypted-secret.docx", url: "reference", password: "wrong",
 		note: "the same encrypted Word document with a wrong password",
-		pdf:  m{"problems": []any{"encrypted"}}},
+		pdf:  m{"problems": []any{"encrypted"}},
+	},
 }
 
 func main() {

@@ -12,10 +12,10 @@ import (
 // contract/openapi.yaml).
 var ErrUnavailable = errors.New("no converter address could be reached")
 
-// errTooSlow: the file was not converted within the configured seconds.
+// errTooSlow: the file was not converted within the configured seconds (contract/openapi.yaml, too_slow).
 var errTooSlow = errors.New("conversion took longer than the limit")
 
-// Pool spreads conversions over the converter's addresses, one at a time each: an unoserver 3.7 instance runs one
+// Pool spreads conversions over the converter's addresses, one at a time each: an unoserver v3.7 instance runs one
 // LibreOffice and its XML-RPC server answers one call at a time.
 type Pool struct {
 	idle   chan *instance
@@ -27,7 +27,7 @@ type Pool struct {
 type instance struct {
 	url string
 	// suspect: the last conversion here was abandoned or ended the converter; the next one first waits for the
-	// address to answer, so a file never pays for the one before it.
+	// address to answer, so a file never pays for the one before it (./README.md, 基础服务).
 	suspect bool
 }
 
@@ -51,7 +51,7 @@ func (p *Pool) acquire(ctx context.Context) (*instance, error) {
 func (p *Pool) release(in *instance) { p.idle <- in }
 
 // convert runs one conversion on the first free address, within limit once it has one. An address that is down
-// is skipped; when every address was down, ErrUnavailable.
+// is skipped; when every address was down, ErrUnavailable (./README.md, 基础服务).
 func (p *Pool) convert(ctx context.Context, c call, limit time.Duration) ([]byte, error) {
 	down := map[string]bool{}
 	body := c.body()
@@ -61,7 +61,6 @@ func (p *Pool) convert(ctx context.Context, c call, limit time.Duration) ([]byte
 			return nil, err
 		}
 		if down[in.url] {
-			// Tried in this call already: give the others time to free up.
 			p.release(in)
 			select {
 			case <-time.After(p.retry):

@@ -6,12 +6,15 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/officeconvert/bench/adapt/convsvc"
 	"github.com/ZhijieGears/officeconvert/bench/cases"
 	_ "github.com/ZhijieGears/officeconvert/gen"
 )
 
+// Run measures one candidate, then ends the base service it may have started (./README.md, 候选与选择).
 func Run(part string, prepare func(c map[string]any) any, run func(in any) any) {
 	bench.Footprint(Inputs(part, prepare), Runner(run))
+	convsvc.Stop()
 }
 
 func Inputs(part string, prepare func(c map[string]any) any) func() []any {

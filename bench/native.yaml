@@ -1,0 +1,1 @@
+- {part: 转 PDF, candidate: office2pdf, dir: native/office2pdf, run: [cargo, run, --release, --locked, --quiet]}

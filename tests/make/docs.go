@@ -12,7 +12,8 @@ import (
 	"time"
 )
 
-// A document this generator builds: its bytes, the texts in it, and what each operation gives for it.
+// A document this generator builds: its bytes, the texts in it (tests/sources/generated.json), and what each
+// operation gives for it.
 type built struct {
 	note       string
 	data       []byte
@@ -21,7 +22,7 @@ type built struct {
 }
 
 // Texts in several scripts: Chinese, Japanese, Korean, Arabic and Hebrew (right to left), Devanagari and Thai
-// (complex shaping); the deployment's fonts must draw all of them (README.md, Fonts).
+// (complex shaping); the deployment's fonts must draw all of them (./README.md, 字体).
 var scripts = []string{
 	"中文段落：办公文档格式转换", "日本語の段落です", "한국어 문단입니다",
 	"مرحبا بالعالم", "שלום עולם", "नमस्ते दुनिया", "สวัสดีชาวโลก",
@@ -83,16 +84,20 @@ func odf(mediaType, content string, extra ...entry) []byte {
  <manifest:file-entry manifest:full-path="/" manifest:media-type="` + mediaType + `"/>
  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
 </manifest:manifest>`
-	return zipOf(append([]entry{{name: "mimetype", data: mediaType, stored: true},
-		{name: "META-INF/manifest.xml", data: manifest}, {name: "content.xml", data: content}}, extra...)...)
+	parts := []entry{
+		{name: "mimetype", data: mediaType, stored: true},
+		{name: "META-INF/manifest.xml", data: manifest},
+		{name: "content.xml", data: content},
+	}
+	return zipOf(append(parts, extra...)...)
 }
 
 func esc(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;").Replace(s)
 }
 
-// textBody is a text document of three pages (the second and third paragraphs styled to begin a page), the
-// scripts, and a two-by-two table.
+// textBody is a text document of three pages (the second and third paragraphs begin a page, fo:break-before of
+// XSL 1.1 (2006)), the scripts, and a two-by-two table.
 func textBody(title string) (string, []string) {
 	var b strings.Builder
 	b.WriteString(`<office:automatic-styles><style:style style:name="P1" style:family="paragraph">` +
@@ -121,19 +126,24 @@ func textBody(title string) (string, []string) {
 
 func odt() built {
 	body, texts := textBody("Generated ODF text document")
-	return built{note: "ODF text document of three pages with text in seven scripts and a table",
+	return built{
+		note:  "ODF text document of three pages with text in seven scripts and a table",
 		data:  odf("application/vnd.oasis.opendocument.text", `<?xml version="1.0" encoding="UTF-8"?><office:document-content `+odfNS+`>`+body+`</office:document-content>`),
-		texts: texts, ooxml: m{"from": "odt", "to": "docx", "problems": []any{}}, pdf: m{"from": "odt", "pages": 3, "problems": []any{}}}
+		texts: texts, ooxml: m{"from": "odt", "to": "docx", "problems": []any{}}, pdf: m{"from": "odt", "pages": 3, "problems": []any{}},
+	}
 }
 
 func fodt() built {
 	body, texts := textBody("Generated flat ODF text document")
-	return built{note: "flat XML ODF text document of three pages",
+	return built{
+		note:  "flat XML ODF text document of three pages",
 		data:  []byte(`<?xml version="1.0" encoding="UTF-8"?><office:document ` + odfNS + ` office:mimetype="application/vnd.oasis.opendocument.text">` + body + `</office:document>`),
-		texts: texts, ooxml: m{"from": "odt", "to": "docx", "problems": []any{}}, pdf: m{"from": "odt", "pages": 3, "problems": []any{}}}
+		texts: texts, ooxml: m{"from": "odt", "to": "docx", "problems": []any{}}, pdf: m{"from": "odt", "pages": 3, "problems": []any{}},
+	}
 }
 
-// ods is a sheet whose formula cell keeps its cached value (84) as the file stores it.
+// ods is a sheet whose formula cell keeps its cached value (84) as the file stores it (OpenDocument 1.3 Part 3
+// (2021): office:value beside table:formula).
 func ods() built {
 	cell := func(attrs, text string) string {
 		return `<table:table-cell ` + attrs + `><text:p>` + esc(text) + `</text:p></table:table-cell>`
@@ -143,10 +153,12 @@ func ods() built {
 		`<table:table-row>` + cell(`office:value-type="string"`, "Widget") + cell(`office:value-type="float" office:value="42"`, "42") + `</table:table-row>` +
 		`<table:table-row>` + cell(`office:value-type="string"`, "Doubled") + cell(`table:formula="of:=[.B2]*2" office:value-type="float" office:value="84"`, "84") + `</table:table-row>` +
 		`</table:table></office:spreadsheet></office:body></office:document-content>`
-	return built{note: "ODF spreadsheet with a Chinese sheet name, a number and a formula with its cached value",
+	return built{
+		note:  "ODF spreadsheet with a Chinese sheet name, a number and a formula with its cached value",
 		data:  odf("application/vnd.oasis.opendocument.spreadsheet", content),
 		texts: []string{"数据", "Item", "数量", "Widget", "42", "Doubled", "84"},
-		ooxml: m{"from": "ods", "to": "xlsx", "problems": []any{}}, pdf: m{"from": "ods", "pages": 1, "problems": []any{}}}
+		ooxml: m{"from": "ods", "to": "xlsx", "problems": []any{}}, pdf: m{"from": "ods", "pages": 1, "problems": []any{}},
+	}
 }
 
 func odp() built {
@@ -156,10 +168,12 @@ func odp() built {
 	}
 	content := `<?xml version="1.0" encoding="UTF-8"?><office:document-content ` + odfNS + `><office:body><office:presentation>` +
 		slide(1, "Generated slide one") + slide(2, "第二张幻灯片 مرحبا") + `</office:presentation></office:body></office:document-content>`
-	return built{note: "ODF presentation of two slides",
+	return built{
+		note:  "ODF presentation of two slides",
 		data:  odf("application/vnd.oasis.opendocument.presentation", content),
 		texts: []string{"Generated slide one", "第二张幻灯片 مرحبا"},
-		ooxml: m{"from": "odp", "to": "pptx", "problems": []any{}}, pdf: m{"from": "odp", "pages": 2, "problems": []any{}}}
+		ooxml: m{"from": "odp", "to": "pptx", "problems": []any{}}, pdf: m{"from": "odp", "pages": 2, "problems": []any{}},
+	}
 }
 
 // rtf writes non-ASCII characters as \uN with a ? fallback (RTF 1.9.1, "Unicode RTF"), N the signed 16-bit value of
@@ -191,9 +205,11 @@ func rtf() built {
 		b.WriteString(`\pard ` + enc(s) + `\par` + "\n")
 	}
 	b.WriteString(`\page\pard Second page of the RTF document\par}`)
-	return built{note: "RTF document of two pages with text in seven scripts", data: []byte(b.String()),
+	return built{
+		note: "RTF document of two pages with text in seven scripts", data: []byte(b.String()),
 		texts: append(texts, scripts...),
-		ooxml: m{"from": "rtf", "to": "docx", "problems": []any{}}, pdf: m{"from": "rtf", "pages": 2, "problems": []any{}}}
+		ooxml: m{"from": "rtf", "to": "docx", "problems": []any{}}, pdf: m{"from": "rtf", "pages": 2, "problems": []any{}},
+	}
 }
 
 // docx is a minimal WordprocessingML package (ECMA-376 Part 1 section 11.3.10) of three pages: page breaks
@@ -207,7 +223,8 @@ func docx() built {
 		body.WriteString(p(s))
 	}
 	body.WriteString(br + p("Second page of the Word document") + br + p("Third page of the Word document"))
-	return built{note: "Word document of three pages with text in seven scripts",
+	return built{
+		note: "Word document of three pages with text in seven scripts",
 		data: zipOf(
 			entry{name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
 				`<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
@@ -217,10 +234,11 @@ func docx() built {
 			entry{name: "word/document.xml", data: `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` +
 				body.String() + `</w:body></w:document>`}),
 		texts: append([]string{"Generated Word document", "Second page of the Word document", "Third page of the Word document"}, scripts...),
-		ooxml: m{"from": "docx", "problems": []any{"format"}}, pdf: m{"from": "docx", "pages": 3, "problems": []any{}}}
+		ooxml: m{"from": "docx", "problems": []any{"format"}}, pdf: m{"from": "docx", "pages": 3, "problems": []any{}},
+	}
 }
 
-// hostile are files the Gear refuses before the converter sees them.
+// hostile are files the Gear refuses before the converter sees them (contract/openapi.yaml, FileProblem).
 func hostile() []built {
 	both := func(note string, data []byte, from string, problem string) built {
 		want := m{"problems": []any{problem}}

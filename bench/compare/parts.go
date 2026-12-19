@@ -6,6 +6,8 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/officeconvert/bench/adapt/own"
+	"github.com/ZhijieGears/officeconvert/bench/adapt/soffice"
 	"github.com/ZhijieGears/officeconvert/bench/cases"
 	"github.com/ZhijieGears/officeconvert/internal/casejson"
 )
@@ -33,7 +35,40 @@ type Part struct {
 	Check      func(got any, k map[string]any) bool
 }
 
-var Parts []Part
+// check compares what a candidate's result can be compared by: converted files differ byte by byte from run to run,
+// so the format made (to), the page count and the problems; the content is read back by the Gear's own tests
+// (./README.md, 测试).
+func check(keys ...string) func(got any, k map[string]any) bool {
+	return func(got any, k map[string]any) bool {
+		g, ok := got.(map[string]any)
+		if !ok {
+			return false
+		}
+		for _, key := range keys {
+			if fmt.Sprint(g[key]) != fmt.Sprint(k[key]) {
+				return false
+			}
+		}
+		return true
+	}
+}
+
+var Parts = []Part{
+	{
+		Name: "转 OOXML", Check: check("to", "problems"),
+		Candidates: []Candidate{
+			{Name: Own, Footprint: "own-ooxml", Prepare: own.PrepareOoxml, Run: own.RunOoxml},
+			{Name: "soffice", Footprint: "soffice-ooxml", Prepare: soffice.PrepareOoxml, Run: soffice.RunOoxml},
+		},
+	},
+	{
+		Name: "转 PDF", Check: check("pages", "problems"),
+		Candidates: []Candidate{
+			{Name: Own, Footprint: "own-pdf", Prepare: own.PreparePdf, Run: own.RunPdf},
+			{Name: "soffice", Footprint: "soffice-pdf", Prepare: soffice.PreparePdf, Run: soffice.RunPdf},
+		},
+	},
+}
 
 func Find(names []string) ([]Part, error) {
 	if len(names) == 0 {
