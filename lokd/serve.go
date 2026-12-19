@@ -86,7 +86,6 @@ type pool struct {
 }
 
 type worker struct {
-	// retired starts the worker's replacement once, whether it died on its own or the pool ended it.
 	retired sync.Once
 	slot    int
 	cmd     *exec.Cmd
@@ -144,12 +143,11 @@ func (p *pool) start(slot int) (*worker, error) {
 		_ = cmd.Wait()
 		_ = os.RemoveAll(dir)
 		close(w.ended)
-		// A worker that died on its own, even while idle (it stays in the idle channel until a request skips it),
-		// gets its replacement now.
+		// Every exit, the pool's or the worker's own (even while idle), starts one replacement (./README.md, 基础服务).
 		p.retire(w)
 	}()
 	if r, err := w.read(); err != nil || !r.OK {
-		w.retired.Do(func() {}) // the caller retries the start itself
+		w.retired.Do(func() {})
 		w.kill()
 		if err == nil {
 			err = errors.New(r.Error)
@@ -259,7 +257,7 @@ func (p *pool) convert(rw http.ResponseWriter, req *http.Request) {
 		}
 		select {
 		case <-w.ended:
-			w = nil // died while idle; its replacement is on the way
+			w = nil
 		default:
 		}
 	}
