@@ -417,6 +417,44 @@ func TestDeadlines(t *testing.T) {
 
 // A converter killed while it converts gives that file crashed; it is started again, and in between the Gear
 // answers a retryable unavailable, never a hang (./README.md, 基础服务).
+// busy waits until a worker of the service has used a second of CPU: it is converting.
+func busy(t *testing.T, svc *lokd.Service) {
+	t.Helper()
+	for range 600 {
+		for _, pid := range svc.Workers() {
+			// https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html: utime and stime are fields 14 and 15, in
+			// clock ticks (100 a second on Linux x86-64).
+			b, _ := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+			if f := strings.Fields(string(b[bytes.LastIndexByte(b, ')')+1:])); len(f) > 13 {
+				u, _ := strconv.Atoi(f[11])
+				k, _ := strconv.Atoi(f[12])
+				if u+k > 100 {
+					return
+				}
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatal("no worker started converting within 60 s")
+}
+
+// A worker that dies while it waits for a file is replaced: the next file converts (./README.md, 基础服务).
+func TestRecoversIdleWorkerDeath(t *testing.T) {
+	g, svc := gearOn(t, lokd.Options{Workers: 1, RestartAfter: 100, Profile: service.Profile})
+	workers := svc.Workers()
+	if len(workers) != 1 {
+		t.Fatalf("workers %v", workers)
+	}
+	if err := syscall.Kill(workers[0], syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	res, err := g.ToOoxml(context.Background(), &gen.ConvertRequest{Files: gen.Sources{{File: []byte(`{\rtf1\ansi after\par}`)}}})
+	if err != nil || len(res.Results[0].Problems) > 0 {
+		t.Errorf("after an idle worker died: %v %v", err, res)
+	}
+}
+
 func TestRecoversAfterKill(t *testing.T) {
 	g, svc := gearOn(t, lokd.Options{Workers: 1, RestartAfter: 100, Timeout: time.Minute, Profile: service.Profile})
 	h, err := Handler(g)
@@ -425,12 +463,13 @@ func TestRecoversAfterKill(t *testing.T) {
 	}
 	s := httptest.NewServer(h)
 	t.Cleanup(s.Close)
+	slow := slowSheet(t, 60000)
 	done := make(chan map[string]any)
 	go func() {
-		_, body := postGear(t, s, "/pdf", "", map[string]any{"files": []any{map[string]any{"file": slowSheet(t, 60000)}}})
+		_, body := postGear(t, s, "/pdf", "", map[string]any{"files": []any{map[string]any{"file": slow}}})
 		done <- body
 	}()
-	time.Sleep(1500 * time.Millisecond)
+	busy(t, svc)
 	workers := svc.Workers()
 	if len(workers) != 1 {
 		t.Fatalf("workers %v", workers)

@@ -77,21 +77,24 @@ func serve(args []string) error {
 }
 
 type pool struct {
-	c    config
-	idle chan *worker
-	log  *slog.Logger
-	mu   sync.Mutex
-	all  map[int]*worker
+	c        config
+	idle     chan *worker
+	log      *slog.Logger
+	mu       sync.Mutex
+	all      map[int]*worker
+	stopping bool
 }
 
 type worker struct {
-	slot  int
-	cmd   *exec.Cmd
-	dir   string
-	in    io.WriteCloser
-	out   *bufio.Scanner
-	done  int
-	ended chan struct{}
+	// retired starts the worker's replacement once, whether it died on its own or the pool ended it.
+	retired sync.Once
+	slot    int
+	cmd     *exec.Cmd
+	dir     string
+	in      io.WriteCloser
+	out     *bufio.Scanner
+	done    int
+	ended   chan struct{}
 }
 
 func (p *pool) start(slot int) (*worker, error) {
@@ -141,8 +144,12 @@ func (p *pool) start(slot int) (*worker, error) {
 		_ = cmd.Wait()
 		_ = os.RemoveAll(dir)
 		close(w.ended)
+		// A worker that died on its own, even while idle (it stays in the idle channel until a request skips it),
+		// gets its replacement now.
+		p.retire(w)
 	}()
 	if r, err := w.read(); err != nil || !r.OK {
+		w.retired.Do(func() {}) // the caller retries the start itself
 		w.kill()
 		if err == nil {
 			err = errors.New(r.Error)
@@ -186,10 +193,26 @@ func (p *pool) replace(slot int) {
 	}
 }
 
+func (p *pool) retire(w *worker) {
+	w.retired.Do(func() {
+		p.mu.Lock()
+		stopping := p.stopping
+		p.mu.Unlock()
+		if !stopping {
+			go p.replace(w.slot)
+		}
+	})
+}
+
 func (p *pool) stop() {
 	p.mu.Lock()
-	defer p.mu.Unlock()
+	p.stopping = true
+	all := make([]*worker, 0, len(p.all))
 	for _, w := range p.all {
+		all = append(all, w)
+	}
+	p.mu.Unlock()
+	for _, w := range all {
 		w.kill()
 	}
 }
@@ -228,10 +251,17 @@ func (p *pool) convert(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 	var w *worker
-	select {
-	case w = <-p.idle:
-	case <-req.Context().Done():
-		return
+	for w == nil {
+		select {
+		case w = <-p.idle:
+		case <-req.Context().Done():
+			return
+		}
+		select {
+		case <-w.ended:
+			w = nil // died while idle; its replacement is on the way
+		default:
+		}
 	}
 	in := filepath.Join(w.dir, "in."+ext)
 	out := filepath.Join(w.dir, "out."+to)
@@ -273,12 +303,8 @@ func (p *pool) convert(rw http.ResponseWriter, req *http.Request) {
 	}
 	clean()
 	switch {
-	case r.Code == "crashed" || r.Code == "timeout" || r.Code == "gone":
+	case r.Code == "crashed" || r.Code == "timeout" || r.Code == "gone", w.done+1 >= p.c.restartAfter:
 		w.kill()
-		go p.replace(w.slot)
-	case w.done+1 >= p.c.restartAfter:
-		w.kill()
-		go p.replace(w.slot)
 	default:
 		w.done++
 		p.idle <- w
